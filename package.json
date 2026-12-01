@@ -7,8 +7,9 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
-    "start": "nodemon backend/index.js",
-    "db": "nodemon backend/database/connect.db.js"
+    "dev": "nodemon backend/index.js",
+    "start": "node backend/index.js",
+    "build:cloudflare": "node scripts/build-cloudflare.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -19,7 +20,7 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.2.0",
-    "mysql2": "^3.23.2"
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.14",

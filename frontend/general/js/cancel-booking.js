@@ -167,7 +167,7 @@
 
     try {
       const response = await fetch(
-        `http://localhost:4000/api/v1/appointment/get-booking/${phone}`,
+        window.apiUrl(`/api/v1/appointment/get-booking/${phone}`),
         { method: 'GET' }
       );
       const result = await response.json();
@@ -241,7 +241,7 @@
     confirmYesBtn.disabled = true;
 
     try {
-        const response = await fetch(`http://localhost:4000/api/v1/appointment/delete-booking/${pendingCancelId}`, {
+        const response = await fetch(window.apiUrl(`/api/v1/appointment/delete-booking/${pendingCancelId}`), {
             method: 'DELETE',
         });
     

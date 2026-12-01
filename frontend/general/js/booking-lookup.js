@@ -101,7 +101,7 @@
   }
 
   try {
-    const response  = await fetch(`http://localhost:4000/api/v1/appointment/get-booking/${phone}`, {
+    const response  = await fetch(window.apiUrl(`/api/v1/appointment/get-booking/${phone}`), {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' }
     });

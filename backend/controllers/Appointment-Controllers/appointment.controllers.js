@@ -87,7 +87,7 @@ const postBooking = async (req, res) => {
         [type, name, phone, serviceId, service.name, service.price, date, day, time, address || null]
       );
     } catch (dbError) {
-      if (dbError.code === 'ER_DUP_ENTRY') {
+      if (dbError.code === '23505') {
         throw new ApiError(409, 'This slot was just booked by someone else. Please pick another.');
       }
       throw dbError;

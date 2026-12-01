@@ -4,29 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Book an Appointment — SZCUTZ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../general/css/style.css" />
   <link rel="stylesheet" href="../css/appoinment.css" />
 </head>
-<body>
+<body class="appointment-page">
 
   <!-- ===================== Header (same as home page) ===================== -->
   <header class="site-header">
     <div class="nav-inner">
       <a href="../../home/html/home.html" class="brand">
+        <span class="nav-brand-dot" aria-hidden="true"></span>
         <img src="../../../assets/logo_image/logo_refine_pro_max-removebg.png" alt="SZCUTZ" />
       </a>
-      <nav class="main-nav">
-        <a href="../../home/html/home.html#about">About Us</a>
-        <a href="https://instagram.com/szcutz" target="_blank" rel="noopener noreferrer">Instagram</a>
-        <a href="https://maps.app.goo.gl/AUsCCfU4553HMvuc7" target="_blank" rel="noopener noreferrer">Google Maps</a>
-        <a href="#" data-open-booking-lookup>Check Booking</a>
-        <a href="#" data-open-cancel-booking>Cancel Booking</a>
-      </nav>
-      <div class="nav-cta-group">
-        <a href="../html/appoinment.html?type=appointment">Appointment</a>
-        <a href="../html/appoinment.html?type=home_service">Home Service</a>
+      <div class="nav-menu-panel" id="appointmentNavPanel">
+        <nav class="main-nav" aria-label="Main navigation">
+          <a href="../../home/html/home.html#about">About Us</a>
+          <a href="https://maps.app.goo.gl/AUsCCfU4553HMvuc7" target="_blank" rel="noopener noreferrer">Google Maps</a>
+          <a href="#" data-open-booking-lookup>Check Booking</a>
+          <a href="#" data-open-cancel-booking>Cancel Booking</a>
+        </nav>
       </div>
-      <button class="nav-toggle" aria-label="Toggle menu">&#9776;</button>
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="appointmentNavPanel">
+        <span></span><span></span>
+      </button>
     </div>
   </header>
 
@@ -41,9 +44,9 @@
       </div>
 
       <!-- ===================== Type toggle ===================== -->
-      <div class="type-toggle" id="typeToggle" data-reveal="load" data-delay="320">
-        <button type="button" class="type-option" id="appointmentBtn" data-type="appointment">At the Shop</button>
-        <button type="button" class="type-option" id="homeserviceBtn" data-type="home_service">Home Service</button>
+      <div class="type-toggle" id="typeToggle" role="radiogroup" aria-label="Appointment type" data-reveal="load" data-delay="320">
+        <button type="button" class="type-option" id="appointmentBtn" data-type="appointment" role="radio" aria-checked="true">At the Shop</button>
+        <button type="button" class="type-option" id="homeserviceBtn" data-type="home_service" role="radio" aria-checked="false">Home Service</button>
       </div>
 
       <!-- ===================== Booking form card ===================== -->
@@ -127,11 +130,7 @@
   <!-- ===================== Footer (same as home page) ===================== -->
   <footer class="site-footer" id="site-footer">
     <div class="container">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <img src="../../../assets/logo_image/logo_refine_pro_max-removebg.png" alt="SZCUTZ" />
-          <p>Walk-in and appointment barbershop — book a slot, skip the wait.</p>
-        </div>
+      <div class="footer-grid" data-reveal="scroll">
         <div class="footer-col">
           <h4>Explore</h4>
           <a href="../html/appoinment.html?type=home_service">Home Service</a>
@@ -141,16 +140,16 @@
         <div class="footer-col">
           <h4>Visit</h4>
           <p>+92 300 0000000</p>
+          <p>Karachi, Pakistan</p>
           <a href="https://maps.app.goo.gl/AUsCCfU4553HMvuc7" target="_blank" rel="noopener">Get Directions →</a>
         </div>
       </div>
-      <div class="footer-bottom">
-        <span>&copy; 2026 SZCUTZ. All rights reserved.</span>
-        <span>Karachi, Pakistan</span>
-      </div>
+      <p class="footer-note">&copy; 2026 SZCUTZ. All rights reserved.</p>
     </div>
   </footer>
 
+  <script src="../../general/js/api-config.js"></script>
+  <script src="../../general/js/cursor-glow.js"></script>
   <script src="../../general/js/particles.js"></script>
   <script src="../../general/js/reveal.js"></script>
   <script src="../../general/js/booking-lookup.js"></script>

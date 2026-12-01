@@ -57,19 +57,45 @@ const DAY_ABBR_BY_INDEX = ['sun','mon','tue','wed','thu','fri','sat'];
 const params = new URLSearchParams(window.location.search);
 let currentType = params.get('type') === 'home_service' ? 'home_service' : 'appointment';
 
-// ---------- Mobile nav toggle (same pattern as home.js) ----------
+// ---------- Navigation ----------
 const navToggle = document.querySelector('.nav-toggle');
+const siteHeader = document.querySelector('.site-header');
+const navPanel = document.getElementById('appointmentNavPanel');
 
-const mainNav = document.querySelector('.main-nav');
-navToggle.addEventListener('click', () => {
-  mainNav.classList.toggle('open');
+function closeNavigation() {
+  siteHeader?.classList.remove('menu-open');
+  navToggle?.setAttribute('aria-expanded', 'false');
+  navToggle?.setAttribute('aria-label', 'Open menu');
+}
+
+navToggle?.addEventListener('click', () => {
+  const isOpen = navToggle.getAttribute('aria-expanded') === 'true';
+  siteHeader?.classList.toggle('menu-open', !isOpen);
+  navToggle.setAttribute('aria-expanded', String(!isOpen));
+  navToggle.setAttribute('aria-label', isOpen ? 'Open menu' : 'Close menu');
+});
+
+navPanel?.addEventListener('click', (event) => {
+  const clickedLink = event.target.closest('a');
+  if (!clickedLink) return;
+
+  navPanel.querySelectorAll('.main-nav a').forEach((link) => {
+    link.classList.toggle('is-active', link === clickedLink);
+  });
+  closeNavigation();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeNavigation();
 });
 
 function applyType(type) {
   currentType = type;
 
   typeToggle.querySelectorAll('.type-option').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.type === type);
+    const isActive = btn.dataset.type === type;
+    btn.classList.toggle('is-active', isActive);
+    btn.setAttribute('aria-checked', String(isActive));
   });
 
   const isHomeService = type === 'home_service';
@@ -93,7 +119,7 @@ async function populateServices() {
   try {
     const {data: services, isStale} = await fetchWithCache(
       'cached_services',
-      'http://localhost:4000/api/v1/appointment/get-services', 
+      window.apiUrl('/api/v1/appointment/get-services'),
       { method: 'GET', headers: {'Content-Type': 'application/json'} } 
     );
 
@@ -232,7 +258,7 @@ async function populateDates(type) {
   timeSelect.innerHTML = '<option value="" disabled selected>Choose a time</option>';
   timeSelect.disabled = true;
   try {
-    const response = await fetch(`http://localhost:4000/api/v1/appointment/get-dates/${type}`, {
+    const response = await fetch(window.apiUrl(`/api/v1/appointment/get-dates/${type}`), {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' }
     });
@@ -269,7 +295,7 @@ dateSelect.addEventListener('change', async () => {
   timeSelect.disabled = true;
 
   try {
-    const response = await fetch(`http://localhost:4000/api/v1/appointment/get-time/${currentType}/${selectedDate}`,{
+    const response = await fetch(window.apiUrl(`/api/v1/appointment/get-time/${currentType}/${selectedDate}`),{
       method: 'GET'
     });
     const time = await response.json();
@@ -320,7 +346,7 @@ bookingForm.addEventListener('submit', async (e) => {
   }
 
   try {
-    const response = await fetch(`http://localhost:4000/api/v1/appointment/post-booking`, {
+    const response = await fetch(window.apiUrl('/api/v1/appointment/post-booking'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

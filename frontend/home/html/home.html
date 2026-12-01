@@ -4,29 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SZCUTZ — Barbershop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/home.css" />
   <link rel="stylesheet" href="../../general/css/style.css" />
 </head>
-<body>
+<body class="home-page">
 
   <!-- ===================== Header (floating glass pill) ===================== -->
   <header class="site-header">
     <div class="nav-inner">
       <a href="../html/home.html" class="brand">
+        <span class="nav-brand-dot" aria-hidden="true"></span>
         <img src="../../../assets/logo_image/logo_refine_pro_max-removebg.png" alt="SZCUTZ" />
       </a>
-      <nav class="main-nav">
-        <a href="#about">About Us</a>
-        <a href="https://www.instagram.com/szcutz/" target="_blank" rel="noopener noreferrer">Instagram</a>
-        <a href="https://maps.app.goo.gl/AUsCCfU4553HMvuc7" target="_blank" rel="noopener noreferrer">Google Maps</a>
-        <a href="#" data-open-booking-lookup>Check Booking</a>
-        <a href="#" data-open-cancel-booking>Cancel Booking</a>
-      </nav>
-      <div class="nav-cta-group">
-        <a href="../../../frontend/appointment/html/appoinment.html?type=home_servie">Appointment</a>
-        <a href="../../../frontend/appointment/html/appoinment.html?type=appoinment">Home Service</a>
+      <div class="nav-menu-panel" id="homeNavPanel">
+        <nav class="main-nav" aria-label="Main navigation">
+          <a href="#about">About Us</a>
+          <a href="https://maps.app.goo.gl/AUsCCfU4553HMvuc7" target="_blank" rel="noopener noreferrer">Google Maps</a>
+          <a href="#" data-open-booking-lookup>Check Booking</a>
+          <a href="#" data-open-cancel-booking>Cancel Booking</a>
+        </nav>
       </div>
-      <button class="nav-toggle" aria-label="Toggle menu">&#9776;</button>
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="homeNavPanel">
+        <span></span><span></span>
+      </button>
     </div>
   </header>
 
@@ -34,23 +37,15 @@
 
 <section class="hero">
   <div class="hero-grid"></div>
-  <div class="hero-glow"></div>
 
-  <div class="orb-field">
-    <span class="floating-tag tag-1">Fade</span>
-    <span class="floating-tag tag-2">Taper</span>
-    <span class="floating-tag tag-3">Buzz Cut</span>
-    <span class="floating-tag tag-4">Shave</span>
-  </div>
-
-    <div class="hero-content">
-      <span class="eyebrow" data-reveal="load" data-delay="0">SZCUTZ</span>
-      <h1 class="hero-heading" data-reveal="load" data-delay="120">Time for a Trim?</h1>
-      <p class="hero-subtext" data-reveal="load" data-delay="240">Sharp fades. Clean lines. Zero waiting around.</p>
-      <a href="../../../frontend/appointment/html/appoinment.html?type=appoinment" class="btn btn-primary" data-reveal="load" data-delay="360">
-        Book Appointment
-        <span class="btn-arrow">→</span>
-      </a>
+  <div class="hero-content">
+    <span class="eyebrow" data-reveal="load" data-delay="0">SZCUTZ</span>
+    <h1 class="hero-heading" data-reveal="load" data-delay="120">Time for a Trim?</h1>
+    <p class="hero-subtext" data-reveal="load" data-delay="240">Sharp fades. Clean lines. Zero waiting around.</p>
+    <a href="../../../frontend/appointment/html/appoinment.html?type=appoinment" class="btn btn-primary" data-reveal="load" data-delay="360">
+      Book Appointment
+      <span class="btn-arrow">→</span>
+    </a>
   </div>
 </section>
 
@@ -65,10 +60,10 @@
       <p>A few of the cuts walking out of the chair lately — swipe through.</p>
     </div>
 
-    <div class="stack-wrap" data-reveal="scroll">
+    <div class="stack-wrap">
       <div class="card-stack" id="cardStack"></div>
       <div class="ghost-layer" id="ghostLayer"></div>
-      <p class="stack-hint" data-reveal="scroll">Swipe or tap to see more →</p>
+      <p class="stack-hint">Swipe or tap to see more →</p>
     </div>
   </div>
 </section>
@@ -121,36 +116,29 @@
   <!-- ===================== Footer ===================== -->
   <footer class="site-footer" id="site-footer">
     <div class="container">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <a href="../html/home.html" class="brand">
-            <img src="../../../assets/logo_image/logo_refine_pro_max-removebg.png" alt="SZCUTZ" />
-          </a>
-          <p>Walk-in and appointment barbershop — book a slot, skip the wait.</p>
-        </div>
+      <div class="footer-grid" data-reveal="scroll">
         <div class="footer-col">
           <h4>Explore</h4>
-          <a href="../../../frontend/appointment/html/appoinment.html?type=home_servie">Home Service</a>
-          <a href="../../../frontend/appointment/html/appoinment.html?type=appoinment">Book Appointment</a>
+          <a href="../../../frontend/appointment/html/appoinment.html?type=home_service">Home Service</a>
+          <a href="../../../frontend/appointment/html/appoinment.html?type=appointment">Book Appointment</a>
           <a href="#services">Services</a>
         </div>
         <div class="footer-col">
           <h4>Visit</h4>
           <p>+92 300 0000000</p>
-          <!-- Replace with the real Google Maps link -->
+          <p>Karachi, Pakistan</p>
           <a href="https://maps.app.goo.gl/AUsCCfU4553HMvuc7" target="_blank" rel="noopener">Get Directions →</a>
         </div>
       </div>
-      <div class="footer-bottom">
-        <span>&copy; 2026 SZCUTZ. All rights reserved.</span>
-        <span>Karachi, Pakistan</span>
-      </div>
+      <p class="footer-note">&copy; 2026 SZCUTZ. All rights reserved.</p>
     </div>
   </footer>
 
   <script type="module" src="../../general/js/fetchWithCache.js"></script>
+  <script src="../../general/js/api-config.js"></script>
   <script src="../js/stats-counter.js"></script>
   <script type="module" src="../js/card-stack.js"></script>
+  <script src="../../general/js/cursor-glow.js"></script>
   <script src="../../general/js/particles.js"></script>
   <script src="../../general/js/reveal.js"></script>
   <script src="../../general/js/booking-lookup.js"></script>

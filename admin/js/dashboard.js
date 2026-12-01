@@ -56,19 +56,6 @@ document.getElementById('closePasswordModal').addEventListener('click', () => {
   clearFormMessage();
 });
 
-// Password visibility toggles for current / new / confirm fields
-document.querySelectorAll('.toggle-password').forEach((btn) => {
-  btn.addEventListener('click', (e) => {
-    const targetId = btn.dataset.target;
-    const input = document.getElementById(targetId);
-    if (!input) return;
-    const isHidden = input.type === 'password';
-    input.type = isHidden ? 'text' : 'password';
-    btn.classList.toggle('is-visible', isHidden);
-    btn.setAttribute('aria-pressed', String(isHidden));
-  });
-});
-
 // MOCK — becomes: PATCH /api/admin/password  { currentPassword, newPassword }
 document.getElementById('passwordForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -186,7 +173,8 @@ document.querySelectorAll('.side-nav-item:not(.accordion-toggle), .side-nav-sub'
       currentStatusFilter = btn.dataset.status;
       const titleMap = { confirmed: 'Confirmed Bookings', pending: 'Pending Bookings', cancelled: 'Cancelled Bookings', all: 'All Bookings' };
       document.getElementById('bookingViewTitle').textContent = titleMap[currentStatusFilter];
-      renderBookings(); // renders the fresh rows — playReveal fires at the end of renderBookings() itself
+      shouldRevealBookings = true;
+      renderBookings();
     } else {
       playReveal(document.getElementById(`view-${view}`));
     }
@@ -216,6 +204,21 @@ async function getBookingsFromServer() {
 
 let bookings;
 let currentStatusFilter = 'confirmed';
+let shouldRevealBookings = false;
+let hasRevealedBookings = false;
+
+function revealBookingsOnce() {
+  const tbody = document.getElementById('bookingsTableBody');
+  if (!tbody || !shouldRevealBookings) return;
+
+  if (!hasRevealedBookings) {
+    hasRevealedBookings = true;
+    playReveal(document.getElementById('view-booking'));
+    return;
+  }
+
+  tbody.querySelectorAll('[data-reveal]').forEach((row) => row.classList.add('is-visible'));
+}
 
 async function renderBookings() {
   const tbody = document.getElementById('bookingsTableBody');
@@ -239,7 +242,7 @@ async function renderBookings() {
       </td>
     </tr>
   `;
-    playReveal(document.getElementById('view-booking'));
+    revealBookingsOnce();
     return;
   }
 
@@ -267,7 +270,7 @@ async function renderBookings() {
       </td>
     </tr>
   `;
-  playReveal(document.getElementById('view-booking'));
+  revealBookingsOnce();
   return;
   }
 
@@ -303,7 +306,7 @@ async function renderBookings() {
     )
     .join('');
 
-  playReveal(document.getElementById('view-booking')); // 🔧 runs after the new rows exist, not before
+  revealBookingsOnce();
 }
 
 document.getElementById('filterFrom').addEventListener('change', renderBookings);

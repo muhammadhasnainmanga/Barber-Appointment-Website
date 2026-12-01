@@ -166,7 +166,7 @@ const rotateAccessToken = async (req, res) => {
 
             const user = row[0];
         
-            if(user.RefreshToken !== incomingRefreshToken){
+            if(user.refresh_token !== incomingRefreshToken){
                 // throw new ApiError(401, "Invalid or wrong token - cookies vs Db - used or expired");
                 console.log("Db RefreshToken not matched with cookie");
                 return logoutSession(res, verifyJWT.id, 401, "Session mismatch — please log in again");

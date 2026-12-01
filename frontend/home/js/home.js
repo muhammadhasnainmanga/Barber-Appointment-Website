@@ -10,12 +10,43 @@
 // is a one-line change (fetch instead of a literal array)
 import { fetchWithCache } from "../../general/js/fetchWithCache.js";
 
+const navToggle = document.querySelector('.nav-toggle');
+const siteHeader = document.querySelector('.site-header');
+const navPanel = document.getElementById('homeNavPanel');
+
+function closeNavigation() {
+  siteHeader?.classList.remove('menu-open');
+  navToggle?.setAttribute('aria-expanded', 'false');
+  navToggle?.setAttribute('aria-label', 'Open menu');
+}
+
+navToggle?.addEventListener('click', () => {
+  const isOpen = navToggle.getAttribute('aria-expanded') === 'true';
+  siteHeader?.classList.toggle('menu-open', !isOpen);
+  navToggle.setAttribute('aria-expanded', String(!isOpen));
+  navToggle.setAttribute('aria-label', isOpen ? 'Open menu' : 'Close menu');
+});
+
+navPanel?.addEventListener('click', (event) => {
+  const clickedLink = event.target.closest('a');
+  if (!clickedLink) return;
+
+  navPanel.querySelectorAll('.main-nav a').forEach((link) => {
+    link.classList.toggle('is-active', link === clickedLink);
+  });
+  closeNavigation();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeNavigation();
+});
+
 async function loadServices() {
     const servicesGrid = document.querySelector('.services-grid');
     try {
       const {data: services, isStale} = await fetchWithCache(
         'cached_services',
-        'http://localhost:4000/api/v1/user/get-services', 
+        window.apiUrl('/api/v1/user/get-services'),
         { method: 'GET', headers: {'Content-Type': 'application/json'} }
       );
 
@@ -41,7 +72,7 @@ async function loadServices() {
               <span class="service-price">PKR ${s.price}</span>
               <span>${s.duration}</span>
             </div>
-            <a class="btn btn-primary" href="../../../frontend/appointment/html/appoinment.html?type=appoinment&service=${s.id}">Book Now</a>
+            <a class="btn btn-primary" href="../../../frontend/appointment/html/appoinment.html?type=appointment&service=${s.id}">Book Now</a>
           </div>`
         )
         .join(''); 

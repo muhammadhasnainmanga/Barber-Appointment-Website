@@ -34,7 +34,7 @@ async function getSlides() {
   try {
     const {data: Gallery, isStale} = await fetchWithCache(
       'cached_gallery',
-      'http://localhost:4000/api/v1/user-gallery/get-all', 
+      window.apiUrl('/api/v1/user-gallery/get-all'),
       { method: 'GET', headers: { 'Content-Type': 'application/json' },}
     );
 
