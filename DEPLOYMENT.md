@@ -13,6 +13,8 @@ This deployment publishes the public homepage and booking page to Cloudflare Pag
 5. Deploy and note the app URL, for example `https://your-app.azurewebsites.net`.
 6. Check that `https://your-app.azurewebsites.net/api/v1/user/get-services` responds with JSON.
 
+The `.github/workflows/main_barbarwebsite.yml` workflow deploys to the `BarbarWebsite` App Service using a publish profile. Download the profile from that app in the Azure portal and add its contents to the repository's GitHub Actions secrets as `AZUREAPPSERVICE_PUBLISH_PROFILE_BARBARWEBSITE`.
+
 ## 2. Deploy the public site to Cloudflare Pages
 
 1. Create a Pages project connected to the same repository.
