@@ -29,8 +29,21 @@ app.use('/api/v1/user', serviceUserRouter);
 const appointmentRoutes = require('./routes/Appointment-Routes/appointment.routes.js');
 app.use('/api/v1/appointment', appointmentRoutes);
 
-// Public gallery read API. Admin-only routes are not mounted in this deployment.
+// Public gallery read API; admin gallery routes are mounted below with authentication.
 const galleryUserRouter = require('./routes/User-Routes/user.gallery.routes.js');
 app.use('/api/v1/user-gallery', galleryUserRouter);
+
+// Admin endpoints remain protected by verifyJWT except login, logout, and refresh.
+const adminRouter = require('./routes/Admin-Routes/admin.routes.js');
+const adminBookingsRouter = require('./routes/Admin-Routes/admin.bookings.routes.js');
+const adminSchedulesRouter = require('./routes/Admin-Routes/admin.schedules.routes.js');
+const adminServicesRouter = require('./routes/Admin-Routes/admin.service.routes.js');
+const adminGalleryRouter = require('./routes/Admin-Routes/admin.gallery.routes.js');
+
+app.use('/api/v1/admin', adminRouter);
+app.use('/api/v1/bookings', adminBookingsRouter);
+app.use('/api/v1/schedule', adminSchedulesRouter);
+app.use('/api/v1/services', adminServicesRouter);
+app.use('/api/v1/gallery', adminGalleryRouter);
 
 module.exports = app;

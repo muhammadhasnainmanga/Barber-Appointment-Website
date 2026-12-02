@@ -22,7 +22,7 @@ export async function protectedFetch(url, options = {}){
 
         switch (error.code) {
             case "ACCESS_TOKEN_EXPIRED":
-                const refreshResponse = await fetch('http://localhost:4000/api/v1/admin/refresh-token', {
+                const refreshResponse = await fetch(window.apiUrl('/api/v1/admin/refresh-token'), {
                     method: 'POST',
                     credentials: "include"
                 });

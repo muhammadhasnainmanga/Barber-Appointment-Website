@@ -82,7 +82,7 @@ document.getElementById('passwordForm').addEventListener('submit', async (e) => 
 
   try {
     
-    const response = await protectedFetch('http://localhost:4000/api/v1/admin/change-password', {
+    const response = await protectedFetch(window.apiUrl('/api/v1/admin/change-password'), {
       method: 'POST',
       body: {currentPassword, nextPassword, confirmPassword}
     });
@@ -187,7 +187,7 @@ document.querySelectorAll('.side-nav-item:not(.accordion-toggle), .side-nav-sub'
 //Will create a function here jisme get query hoga with all stuff and then wo query phir renderBookings pe call hogi
 async function getBookingsFromServer() {
   try{
-    const response = await protectedFetch('http://localhost:4000/api/v1/bookings/get-all-bookings', {
+    const response = await protectedFetch(window.apiUrl('/api/v1/bookings/get-all-bookings'), {
     method: 'GET'
   });
   const result = await response.json();
@@ -329,7 +329,7 @@ async function changeStatus(id, newStatus) {
   if (errorIcon) errorIcon.hidden = true;
 
   try {
-    const response = await protectedFetch(`http://localhost:4000/api/v1/bookings/update-booking-status/${id}`, {
+    const response = await protectedFetch(window.apiUrl(`/api/v1/bookings/update-booking-status/${id}`), {
       method: 'PATCH',
       body: {status: newStatus}
     });
@@ -370,7 +370,7 @@ const formMessagedefaultSchedule = document.getElementById('formMessage-defaultS
 
 async function getDefaultSchedulesFromServer() {
   try {
-    const response = await protectedFetch('http://localhost:4000/api/v1/schedule/get-schedule', {
+    const response = await protectedFetch(window.apiUrl('/api/v1/schedule/get-schedule'), {
       method: 'GET'
     })
     const result = await response.json();
@@ -548,7 +548,7 @@ document.getElementById('saveDefaultScheduleBtn').addEventListener('click', asyn
   }
 
   try {
-      const response = await protectedFetch('http://localhost:4000/api/v1/schedule/post-schedule', {
+      const response = await protectedFetch(window.apiUrl('/api/v1/schedule/post-schedule'), {
         method: 'POST',
         body: {
           type: currentDefaultType,
@@ -732,7 +732,7 @@ document.getElementById('addBlockBtn').addEventListener('click', async () => {
   
   const timesToBlock = wholeDaySelected ? ['whole_day'] : [...selectedBlockTimes];
   try {
-    const response = await protectedFetch('http://localhost:4000/api/v1/schedule/block-slots', {
+    const response = await protectedFetch(window.apiUrl('/api/v1/schedule/block-slots'), {
       method: 'POST',
       body: {type, day, timesToBlock}
     })
@@ -784,7 +784,7 @@ function renderBlockedTable() {
 window.removeBlock = async function (type, day, time) {
 
   try {
-    const response = await protectedFetch(`http://localhost:4000/api/v1/schedule/remove-block-slots`, {
+    const response = await protectedFetch(window.apiUrl(`/api/v1/schedule/remove-block-slots`), {
       method: 'DELETE',
       body: {type, day, time}
     })
@@ -814,7 +814,7 @@ function isSlotBlocked(type, day, time) {
 
 async function getBlockSlots() {
   try {
-    const response = await protectedFetch('http://localhost:4000/api/v1/schedule/get-block-slots', {
+    const response = await protectedFetch(window.apiUrl('/api/v1/schedule/get-block-slots'), {
       method: 'GET'
     });
 
@@ -948,7 +948,7 @@ document.getElementById('addOverrideBtn').addEventListener('click', async () => 
   }
 
   try{
-    const response = await protectedFetch('http://localhost:4000/api/v1/schedule/post-date-overrides', {
+    const response = await protectedFetch(window.apiUrl('/api/v1/schedule/post-date-overrides'), {
       method: 'POST',
       body: {type, date, time, reason}
     });
@@ -1002,7 +1002,7 @@ function renderOverridesTable() {
 
 window.removeOverride = async function (type, date, time) {
   try {
-    const response = await protectedFetch(`http://localhost:4000/api/v1/schedule/remove-override-slots`, {
+    const response = await protectedFetch(window.apiUrl(`/api/v1/schedule/remove-override-slots`), {
       method: 'DELETE',
       body: {type, date, time}
     })
@@ -1023,7 +1023,7 @@ window.removeOverride = async function (type, date, time) {
 
 async function getOverrideSlots() {
   try {
-    const response = await protectedFetch('http://localhost:4000/api/v1/schedule/get-override-slots', {
+    const response = await protectedFetch(window.apiUrl('/api/v1/schedule/get-override-slots'), {
       method: 'GET'
     });
     const result = await response.json();
@@ -1079,7 +1079,7 @@ if (serviceForm) {
 
     //Post services apicall
     try {
-      const response = await protectedFetch('http://localhost:4000/api/v1/services/post-services', {
+      const response = await protectedFetch(window.apiUrl('/api/v1/services/post-services'), {
         method: 'POST',
         body: {name, price, duration}
       });
@@ -1106,7 +1106,7 @@ async function renderServices() {
   if (!tbody) return;   // guard: agar services table iss page pe nahi hai
 
   try {
-      const response = await protectedFetch('http://localhost:4000/api/v1/services/get-services', {
+      const response = await protectedFetch(window.apiUrl('/api/v1/services/get-services'), {
         method: 'GET'
       });
 
@@ -1200,7 +1200,7 @@ if (editServiceForm) {
     const formMessageEditService = document.getElementById('formMessage-Editservice');
 
     try {
-      const response = await protectedFetch(`http://localhost:4000/api/v1/services/edit-services/${editingServiceId}`, {
+      const response = await protectedFetch(window.apiUrl(`/api/v1/services/edit-services/${editingServiceId}`), {
         method: 'PATCH',
         body: {name, price, duration}
       });
@@ -1251,7 +1251,7 @@ if (confirmDeleteBtn) {
   confirmDeleteBtn.addEventListener('click', async () => {
     //Delete query
     try {
-      const response = await protectedFetch(`http://localhost:4000/api/v1/services/delete-services/${deletingServiceId}`, {
+      const response = await protectedFetch(window.apiUrl(`/api/v1/services/delete-services/${deletingServiceId}`), {
         method: 'Delete'
       });
 

@@ -137,7 +137,7 @@ function resetGalleryForm() {
 async function uploadWithProgress(formData) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', 'http://localhost:4000/api/v1/gallery/add', true);
+    xhr.open('POST', window.apiUrl('/api/v1/gallery/add'), true);
     xhr.withCredentials = true;   // cookies bhejne ke liye (auth token)
 
     xhr.upload.onprogress = (event) => {
@@ -201,7 +201,7 @@ galleryForm.addEventListener('submit', async (e) => {
 
 async function getGalleryFromServer() {
   try {
-    const response = await protectedFetch('http://localhost:4000/api/v1/gallery/get-all', { method: 'GET' });
+    const response = await protectedFetch(window.apiUrl('/api/v1/gallery/get-all'), { method: 'GET' });
     const result = await response.json();
     if (!response.ok) return [];
     return result;
@@ -233,7 +233,7 @@ editGalleryForm.addEventListener('submit', async (e) => {
   if (!newLabel) return;
 
   try {
-    const response = await protectedFetch(`http://localhost:4000/api/v1/gallery/edit-label/${editingGalleryId}`,{
+    const response = await protectedFetch(window.apiUrl(`/api/v1/gallery/edit-label/${editingGalleryId}`),{
         method: 'PATCH',
         body: {
           newLabel: newLabel
@@ -272,7 +272,7 @@ function closeDeleteGalleryModal() {
 
 confirmDeleteGalleryBtn.addEventListener('click', async  () => {
   try {
-    const response = await protectedFetch(`http://localhost:4000/api/v1/gallery/delete/${deletingGalleryId}`,{
+    const response = await protectedFetch(window.apiUrl(`/api/v1/gallery/delete/${deletingGalleryId}`),{
         method: 'DELETE'
     });
 

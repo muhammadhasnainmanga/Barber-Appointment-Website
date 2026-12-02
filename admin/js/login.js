@@ -1,9 +1,6 @@
 // ============================================
 // SZCUTZ Admin — Login logic
-// MOCK AUTH — replace the marked block with a real call to
-// POST /api/admin/login once the backend exists. The real response
-// will include the admin's name/username too — swap the localStorage
-// line for whatever the backend actually returns, same idea either way.
+// The backend sets HttpOnly session cookies after a successful login.
 // ============================================
 
 // Password visibility toggles for current / new / confirm fields
@@ -57,7 +54,7 @@ loginForm.addEventListener('submit', async (e) => {
     }
 
     try {
-        const response = await fetch('http://localhost:4000/api/v1/admin/login', {
+        const response = await fetch(window.apiUrl('/api/v1/admin/login'), {
             method: 'POST',
             credentials: "include",
             headers: { 'Content-Type': 'application/json' },
@@ -69,8 +66,8 @@ loginForm.addEventListener('submit', async (e) => {
         if(response.ok){
             // Saved here so dashboard.html can greet "Hi, {username}" instead
             // of a hardcoded "Hi, Admin".
-            localStorage.setItem('szcutz_admin_token', 'mock-token');
-            localStorage.setItem('szcutz_admin_username', Username);
+            localStorage.removeItem('szcutz_admin_token');
+            localStorage.setItem('szcutz_admin_username', result.username || Username);
             showFormMessage('Loading...', 'success');
             setTimeout(() => {
                 window.location.href = '../html/dashboard.html';

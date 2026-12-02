@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const projectRoot = path.resolve(__dirname, '..');
 const outputDir = path.join(projectRoot, 'dist');
@@ -39,8 +40,11 @@ fs.writeFileSync(path.join(outputDir, 'index.html'), rootHomePage);
 
 const apiConfigPath = path.join(outputDir, 'frontend', 'general', 'js', 'api-config.js');
 const apiConfig = fs.readFileSync(apiConfigPath, 'utf8');
-const localApiOrigin = "const localApiUrl = 'http://localhost:4000';";
-fs.writeFileSync(apiConfigPath, apiConfig.replace(localApiOrigin, `const localApiUrl = ${JSON.stringify(apiUrl)};`));
+const apiUrlDeclaration = /const defaultApiUrl = ['"][^'"]+['"];/;
+if (!apiUrlDeclaration.test(apiConfig)) {
+  throw new Error('Could not find defaultApiUrl in the frontend API configuration.');
+}
+fs.writeFileSync(apiConfigPath, apiConfig.replace(apiUrlDeclaration, `const defaultApiUrl = ${JSON.stringify(apiUrl)};`));
 
 fs.writeFileSync(
   path.join(outputDir, '_redirects'),
