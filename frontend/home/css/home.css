@@ -735,8 +735,8 @@
   position: sticky;
   top: 12px;
   left: auto;
-  width: calc(100% - 32px);
-  max-width: 1040px;
+  width: calc(100% - 48px);
+  max-width: 860px;
   margin: 12px auto 0;
   transform: none;
   border: 1px solid rgba(13, 13, 13, 0.08);
@@ -752,8 +752,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  min-height: 64px;
+  gap: 14px;
+  min-height: 60px;
   height: auto;
   padding: 8px 10px 8px 18px;
 }

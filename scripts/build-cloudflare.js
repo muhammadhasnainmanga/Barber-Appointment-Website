@@ -25,6 +25,7 @@ fs.rmSync(outputDir, { recursive: true, force: true });
 fs.mkdirSync(outputDir, { recursive: true });
 
 fs.cpSync(path.join(projectRoot, 'frontend'), path.join(outputDir, 'frontend'), { recursive: true });
+fs.cpSync(path.join(projectRoot, 'admin'), path.join(outputDir, 'admin'), { recursive: true });
 
 for (const assetFolder of ['logo_image', 'extra', 'cuts_image']) {
   const source = path.join(projectRoot, 'assets', assetFolder);
@@ -48,7 +49,9 @@ fs.writeFileSync(apiConfigPath, apiConfig.replace(apiUrlDeclaration, `const defa
 
 fs.writeFileSync(
   path.join(outputDir, '_redirects'),
-  '/appointment /frontend/appointment/html/appoinment.html 302\n'
+  '/appointment /frontend/appointment/html/appoinment.html 302\n' +
+  '/admin /admin/html/login.html 302\n' +
+  '/admin/ /admin/html/login.html 302\n'
 );
 
 console.log(`Cloudflare Pages files prepared in dist for ${apiUrl}`);

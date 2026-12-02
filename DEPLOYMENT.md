@@ -1,6 +1,6 @@
 # Public website deployment
 
-This deployment publishes the public homepage and booking page to Cloudflare Pages and the API to Azure App Service. The admin frontend is not included in the Cloudflare output yet. Admin API routes are mounted in the backend and protected by the existing JWT cookie middleware.
+This deployment publishes the public homepage, booking page, and admin pages to Cloudflare and the API to Azure App Service. Admin API routes are mounted in the backend and protected by the existing JWT cookie middleware.
 
 ## 1. Deploy the API to Azure first
 
@@ -24,7 +24,7 @@ This deployment publishes the public homepage and booking page to Cloudflare Pag
 5. Deploy, then assign the Cloudflare subdomain/custom domain to the Pages project.
 6. If the final Cloudflare origin differs from the value used in Azure `CORS_ORIGINS`, update that App Service setting and restart/redeploy the app.
 
-The Cloudflare build creates `dist/` from the public `frontend/` files and the `assets/logo_image`, `assets/extra`, and `assets/cuts_image` folders. It also creates a root `index.html` for the homepage and an `/appointment` shortcut. `dist/` is generated and ignored by Git. The admin frontend is intentionally not copied into this output until its UI is ready to deploy.
+The Cloudflare build creates `dist/` from the `frontend/` and `admin/` files and the `assets/logo_image`, `assets/extra`, and `assets/cuts_image` folders. It also creates a root `index.html` for the homepage, an `/appointment` shortcut, and an `/admin` shortcut to the admin login page. The admin pages are available at `/admin` and `/admin/html/login.html`. `dist/` is generated and ignored by Git.
 
 ## Local environment
 

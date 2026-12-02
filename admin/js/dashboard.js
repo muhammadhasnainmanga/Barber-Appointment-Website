@@ -31,11 +31,35 @@ document.getElementById('profileName').textContent = savedUsername;
 document.getElementById('profileAvatar').textContent = savedUsername.charAt(0).toUpperCase();
 
 // ---------- Profile popup ----------
+const sidebar = document.querySelector('.sidebar');
+const sidebarToggle = document.getElementById('sidebarToggle');
+
+function setSidebarCollapsed(isCollapsed) {
+  sidebar.classList.toggle('is-collapsed', isCollapsed);
+  sidebarToggle.setAttribute('aria-expanded', String(!isCollapsed));
+  const label = isCollapsed ? 'Expand menu' : 'Collapse menu';
+  sidebarToggle.setAttribute('aria-label', label);
+  sidebarToggle.title = label;
+}
+
+if (window.matchMedia('(max-width: 860px)').matches) {
+  setSidebarCollapsed(true);
+}
+
+sidebar.querySelectorAll('.side-nav-item').forEach((button) => {
+  button.title = button.querySelector('.label-text')?.textContent.trim() || '';
+});
+
+sidebarToggle.addEventListener('click', () => {
+  setSidebarCollapsed(!sidebar.classList.contains('is-collapsed'));
+});
+
 const profileTrigger = document.getElementById('profileTrigger');
 const profilePopup = document.getElementById('profilePopup');
 
 profileTrigger.addEventListener('click', (e) => {
   e.stopPropagation();
+  if (sidebar.classList.contains('is-collapsed')) setSidebarCollapsed(false);
   profilePopup.classList.toggle('is-open');
 });
 
@@ -127,7 +151,10 @@ function toggleAccordion(key) {
 }
 
 document.querySelectorAll('.accordion-toggle').forEach((btn) => {
-  btn.addEventListener('click', () => toggleAccordion(btn.dataset.accordion));
+  btn.addEventListener('click', () => {
+    if (sidebar.classList.contains('is-collapsed')) setSidebarCollapsed(false);
+    toggleAccordion(btn.dataset.accordion);
+  });
 });
 
 
