@@ -13,7 +13,9 @@ const verifyJWT = async (req, res, next) => {
             });        
         }
     
-        const decoded = jwt.verify(accessToken, process.env.ACCESS_TOKEN_SECRET);
+        const decoded = jwt.verify(accessToken, process.env.ACCESS_TOKEN_SECRET, {
+            algorithms: ['HS256'],
+        });
     
         req.user = decoded;
 

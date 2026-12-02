@@ -55,12 +55,14 @@ const getTimeforSelectedDate = async (req, res) => {
 
 const postBooking = async (req, res) => {
   try {
-    const { type, name, phone, serviceId, date, day, time, address } = req.body;
+    const { type, name, phone, serviceId, date, day, time, address } = req.body || {};
 
-    if (!type || !name || !phone || !serviceId || !date || !time) {
+    if (!['appointment', 'home_service'].includes(type) || typeof name !== 'string' || !name.trim() || name.trim().length > 100 ||
+        typeof phone !== 'string' || !/^\d{11}$/.test(phone) || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !/^\d{2}:\d{2}$/.test(time) || !Number.isSafeInteger(Number(serviceId)) || Number(serviceId) < 1) {
       throw new ApiError(400, 'Missing required fields');
     }
-    if (type === 'home_service' && !address) {
+    if (type === 'home_service' && (typeof address !== 'string' || !address.trim() || address.trim().length > 500)) {
       throw new ApiError(400, 'Address is required for home service bookings');
     }
 
@@ -84,7 +86,7 @@ const postBooking = async (req, res) => {
       await db.promise().query(
         `INSERT INTO bookings (type, name, phone, service_id, service_name, amount, date, day, time, address)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [type, name, phone, serviceId, service.name, service.price, date, day, time, address || null]
+        [type, name.trim(), phone, Number(serviceId), service.name, service.price, date, day, time, address?.trim() || null]
       );
     } catch (dbError) {
       if (dbError.code === '23505') {
@@ -104,6 +106,8 @@ const postBooking = async (req, res) => {
 const getBooking = async (req, res) => {
   try {
       const {phone} = req.params;
+
+      if (!/^\d{11}$/.test(phone)) return res.status(400).json({ message: 'Enter a valid phone number.' });
     
       const db = GetDb();
     
@@ -122,14 +126,20 @@ const getBooking = async (req, res) => {
 //for frontend deleting booking
 const deleteBooking = async (req, res) => {
   try {
-    const {id} = req.params;
+    const id = Number(req.params.id);
+    const phone = req.body?.phone;
+    if (!Number.isSafeInteger(id) || id < 1 || typeof phone !== 'string' || !/^\d{11}$/.test(phone)) {
+      return res.status(400).json({ message: 'Booking details are invalid.' });
+    }
 
     const db = GetDb();
 
-    await db.promise().query(
-      `DELETE FROM bookings where id = ?`,
-      [id]
+    const result = await db.promise().query(
+      `DELETE FROM bookings where id = ? AND phone = ?`,
+      [id, phone]
     );
+
+    if (!result?.[0]?.affectedRows) return res.status(404).json({ message: 'Booking not found.' });
 
     return res.status(200).json({ message: "Booking cancelled successfully" });
   } catch (error) {

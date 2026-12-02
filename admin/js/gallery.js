@@ -104,17 +104,21 @@ function renderGallery() {
 
   galleryGrid.innerHTML = galleryItems
     .map(
-      (item) => `
+      (item) => {
+      const id = Number(item.id);
+      if (!Number.isSafeInteger(id) || id < 1) return '';
+      return `
       <div class="gallery-card" data-reveal data-delay="${(galleryItems.indexOf(item) + 1) * 180}">
-        <img class="gallery-card-image" src="${item.image_url}" alt="${item.label}" />
+        <img class="gallery-card-image" src="${safeImageUrl(item.image_url)}" alt="${window.escapeHtml(item.label)}" />
         <div class="gallery-card-body">
-          <span class="gallery-card-label">${item.label}</span>
+          <span class="gallery-card-label">${window.escapeHtml(item.label)}</span>
           <div class="gallery-card-actions">
-            <button class="btn btn-outline btn-sm" onclick="openEditGalleryModal(${item.id})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="openDeleteGalleryModal(${item.id})">Delete</button>
+            <button class="btn btn-outline btn-sm" onclick="openEditGalleryModal(${id})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="openDeleteGalleryModal(${id})">Delete</button>
           </div>
         </div>
-      </div>`
+      </div>`;
+      }
     )
     .join('');
 
@@ -173,6 +177,11 @@ galleryForm.addEventListener('submit', async (e) => {
     return;
   }
 
+  if (file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    showFormMessage(formMessageGallery, 'Choose a JPG, PNG, or WebP image up to 5 MB.', 'error');
+    return;
+  }
+
   if (!label) {
     showFormMessage(formMessageGallery, 'Please add a caption.', 'error');
     return;
@@ -208,6 +217,16 @@ async function getGalleryFromServer() {
   } catch (error) {
     console.log(error.message);
     return [];
+  }
+}
+
+function safeImageUrl(value) {
+  try {
+    const url = new URL(value);
+    const allowedHost = url.hostname === 'res.cloudinary.com';
+    return url.protocol === 'https:' && allowedHost ? window.escapeHtml(url.href) : '';
+  } catch {
+    return '';
   }
 }
 

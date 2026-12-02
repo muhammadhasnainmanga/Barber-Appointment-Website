@@ -60,6 +60,7 @@
   let pendingCancelId = null;   // jis booking ko cancel karna hai, uska id yahan hold hota hai
 
   function formatTime12h(hhmm) {
+  if (typeof hhmm !== 'string' || !/^\d{2}:\d{2}$/.test(hhmm)) return 'Time unavailable';
   let [h, m] = hhmm.split(':').map(Number);
   const suffix = h >= 12 ? 'PM' : 'AM';
   h = h % 12 || 12;
@@ -178,6 +179,10 @@
         return;
       }
 
+      if (!Array.isArray(result.bookings)) {
+        showFormMessage(formMessage_lookup, 'Something went wrong - Try again', 'error');
+        return;
+      }
       const cancellable = result.bookings.filter((b) => b.status !== 'cancelled');
 
       if (cancellable.length === 0) {
@@ -201,7 +206,7 @@
             </div>
 
             <div class="booking-actions">
-              <div class="booking-status ${String(b.status).toLowerCase()}">
+              <div class="booking-status ${['pending', 'confirmed', 'cancelled'].includes(String(b.status).toLowerCase()) ? String(b.status).toLowerCase() : 'pending'}">
                 ${escapeHtml(b.status)}
               </div>
 
@@ -241,8 +246,11 @@
     confirmYesBtn.disabled = true;
 
     try {
+        const phone = phoneInput.value.trim();
         const response = await fetch(window.apiUrl(`/api/v1/appointment/delete-booking/${pendingCancelId}`), {
             method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone }),
         });
     
         if(!response.ok){

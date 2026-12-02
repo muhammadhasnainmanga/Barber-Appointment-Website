@@ -39,6 +39,7 @@ const logoutSession = async (res, userId = null,  statusCode = 401, message = "S
         httpOnly: true,
         secure: true,
         sameSite: "none",
+        path: '/',
     };
 
     return res

@@ -1,60 +1,65 @@
 const bcrypt = require('bcrypt');
-const cookieparser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const {ApiError} = require('../../utils/ApiError.utils.js');
 const {GetDb} = require('../../database/connect.db.js');
 const {generateAccessAndRefreshToken , logoutSession} = require('../../services/auth.service.js');
 
+const authCookieOptions = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/',
+};
+
 //Login
 const checkLogin = async (req,res) => {
     try {
-        const {Username , Password} = req.body;
+        const {Username, Password} = req.body || {};
+        const username = typeof Username === 'string' ? Username.trim() : '';
+        const password = typeof Password === 'string' ? Password : '';
 
-        if(!Username || !Password){
+        if(!username || !password){
             throw new ApiError(400, "Either Password or Username is empty");
+        }
+        if (username.length > 128 || Buffer.byteLength(password, 'utf8') > 72) {
+            throw new ApiError(400, 'Invalid username or password');
         }
 
         const db = GetDb();
 
         const [rows] = await db.promise().query(
             `SELECT * FROM ADMIN WHERE USERNAME = ?`,
-            [Username]
+            [username]
         );
 
         if(rows.length === 0){
-            throw new ApiError(404, "User/Admin doesnot exist");
+            throw new ApiError(401, 'Invalid username or password');
         }
 
         const user = rows[0];
-        const passwrodMatch = await bcrypt.compare(Password, user.password_hash);
+        const passwordMatch = await bcrypt.compare(password, user.password_hash);
 
-        if(!passwrodMatch){
-            throw new ApiError(401, "Invalid Password !");
+        if(!passwordMatch){
+            throw new ApiError(401, 'Invalid username or password');
         }
 
         //Access and Refresh tokens can be generated here and sent to the client for further authentication and authorization.
-        const {username, id} = user;
-        const {accessToken, refreshToken} = await generateAccessAndRefreshToken({username, id});
+        const {accessToken, refreshToken} = await generateAccessAndRefreshToken({username: user.username, id: user.id});
 
         //Sending tokens to the user through cookies
-        const options = {
-            httpOnly: true,
-            secure: true,
-            sameSite: 'none',   // 🔧 cross-origin (5500 → 4000) ke liye zaroori
-        };
-
         //response back to frontend
         res.status(200)
-        .cookie("accessToken", accessToken, options)
-        .cookie("refreshToken", refreshToken, options)
+        .cookie("accessToken", accessToken, authCookieOptions)
+        .cookie("refreshToken", refreshToken, authCookieOptions)
         .json({
             id: user.id,
             username: user.username,
         });
 
     } catch (error) {
-        res.status(error.statusCode || 500).json({message: error.message});
-        console.log(error.message);
+        const status = error.statusCode || 500;
+        if (status >= 500) console.error('Admin login failed:', error.message);
+        res.status(status).json({message: status >= 500 ? 'Login is temporarily unavailable.' : error.message});
     }
 }
 
@@ -67,7 +72,9 @@ const logoutUser = async (req, res) => {
             return logoutSession(res, null, 200, "Already logged out");
         }
 
-        const verifyJWT = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
+        const verifyJWT = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET, {
+            algorithms: ['HS256'],
+        });
 
         //case 1 : token sahi hai
         return await logoutSession(res, verifyJWT?.id, 200, "User logged out successfully");
@@ -75,10 +82,8 @@ const logoutUser = async (req, res) => {
     } catch (error) {
         //case 2 : expire tha
         if(error.name === 'TokenExpiredError'){
-            const refreshToken = req.cookies?.refreshToken;
-            const decode = jwt.decode(refreshToken);
             console.log("Logout due to fraudulant token");
-            return logoutSession(res, decode?.id, 200, "Logout with expired refresh token");
+            return logoutSession(res, null, 200, "Logout with expired refresh token");
         }else
             //case 3 : fraudulant tha
             if(error.name === 'JsonWebTokenError'){
@@ -86,8 +91,9 @@ const logoutUser = async (req, res) => {
                 return logoutSession(res, null, 401, "Logout due to fraudulant token");
             }
         else{
-            res.status(error.statusCode || 500).json({message: error.message});
-            console.log(error?.message || "Logout password error");
+            const status = error.statusCode || 500;
+            if (status >= 500) console.error('Admin logout failed:', error.message);
+            res.status(status).json({message: status >= 500 ? 'Logout is temporarily unavailable.' : error.message});
         }
     }
 }
@@ -95,9 +101,20 @@ const logoutUser = async (req, res) => {
 //Change password //Authenticated Route
 const changePassword = async (req,res) => {
     try {
-        const {currentPassword, nextPassword, confirmPassword} = req.body;
+        const {currentPassword, nextPassword, confirmPassword} = req.body || {};
 
-        //neccessary checks are taken on frontend pass > 6, new !== confirm etc
+        if ([currentPassword, nextPassword, confirmPassword].some((value) => typeof value !== 'string')) {
+            throw new ApiError(400, 'All password fields are required.');
+        }
+        if (Buffer.byteLength(currentPassword, 'utf8') > 72) {
+            throw new ApiError(400, 'Current password is invalid.');
+        }
+        if (nextPassword.length < 12 || Buffer.byteLength(nextPassword, 'utf8') > 72) {
+            throw new ApiError(400, 'Use a password between 12 and 72 bytes.');
+        }
+        if (nextPassword !== confirmPassword) {
+            throw new ApiError(400, 'New passwords do not match.');
+        }
 
         const db = GetDb();
 
@@ -134,8 +151,9 @@ const changePassword = async (req,res) => {
         });
 
     } catch (error) {
-        res.status(error.statusCode || 500).json({message: error.message});
-        console.log(error?.message || "Changing Password Api Call Error");
+        const status = error.statusCode || 500;
+        if (status >= 500) console.error('Admin password update failed:', error.message);
+        res.status(status).json({message: status >= 500 ? 'Password update is temporarily unavailable.' : error.message});
     }
 }
 
@@ -148,7 +166,9 @@ const rotateAccessToken = async (req, res) => {
                 throw new ApiError(401, "Unathorized Request - No Refresh token in the cookies");
             }
          
-            const verifyJWT = jwt.verify(incomingRefreshToken, process.env.REFRESH_TOKEN_SECRET);
+            const verifyJWT = jwt.verify(incomingRefreshToken, process.env.REFRESH_TOKEN_SECRET, {
+                algorithms: ['HS256'],
+            });
             
             const db = GetDb();
 
@@ -173,18 +193,12 @@ const rotateAccessToken = async (req, res) => {
             }
         
             const {username, id} = user;
-            const {newAccessToken, newRefreshToken} = await generateAccessAndRefreshToken({username, id});
-        
-            const options = {
-                httpOnly: true,
-                secure: true,
-                sameSite: 'none',  
-            };
+            const {accessToken, refreshToken} = await generateAccessAndRefreshToken({username, id});
         
             //response back to frontend
             res.status(200)
-            .cookie("accessToken", newAccessToken, options)
-            .cookie("refreshToken", newRefreshToken, options)
+            .cookie("accessToken", accessToken, authCookieOptions)
+            .cookie("refreshToken", refreshToken, authCookieOptions)
             .json({
                 message : "Access and Refresh Token updated successfully"
             });
@@ -192,17 +206,15 @@ const rotateAccessToken = async (req, res) => {
     } catch (error) {
         //case 2 : expire tha
         if(error.name === 'TokenExpiredError'){
-            const refreshToken = req.cookies?.refreshToken;
-            const decode = jwt.decode(refreshToken);
-            return logoutSession(res, decode?.id, 401);
+            return logoutSession(res, null, 401, 'Session expired. Please log in again.');
         }else
             //case 3 : fraudulant tha
             if(error.name === 'JsonWebTokenError'){
                 return logoutSession(res, null, 401);
             }
         else{
-            res.status(error.statusCode || 500).json({message: error.message});
-            console.log(error?.message || "ChangeRefresh Token Error");
+            console.error('Admin token refresh failed:', error?.message || 'Unknown error');
+            res.status(error.statusCode || 500).json({message: error.statusCode ? error.message : 'Session refresh is temporarily unavailable.'});
         }
     }
 }

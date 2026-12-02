@@ -8,3 +8,11 @@ window.apiUrl = (path) => {
   const route = String(path).replace(/^\/+/, '');
   return `${base}/${route}`;
 };
+
+// Escape database or user supplied text before putting it into HTML templates.
+window.escapeHtml = (value = '') => String(value)
+  .replace(/&/g, '&amp;')
+  .replace(/"/g, '&quot;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/'/g, '&#39;');

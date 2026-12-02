@@ -94,8 +94,8 @@ document.getElementById('passwordForm').addEventListener('submit', async (e) => 
     return;
   }
 
-  if(nextPassword.length < 6){
-    showFormMessage(formMessagePassword ,'New Password must be 6 characters', 'error');
+  if(nextPassword.length < 12 || new TextEncoder().encode(nextPassword).length > 72){
+    showFormMessage(formMessagePassword ,'Use a password between 12 and 72 bytes.', 'error');
     return;
   }
 
@@ -307,15 +307,15 @@ async function renderBookings() {
       (b, i) => `
       <tr data-booking-id="${b.id}" data-reveal data-delay="${i * 45}">
         <td class="cell-muted">#${b.id}</td>
-        <td>${b.service_name}</td>
-        <td>${b.name}</td>
-        <td class="cell-muted">${b.phone}</td>
-        <td>${b.date} · ${formatTime12h(b.time)}</td>
+        <td>${window.escapeHtml(b.service_name)}</td>
+        <td>${window.escapeHtml(b.name)}</td>
+        <td class="cell-muted">${window.escapeHtml(b.phone)}</td>
+        <td>${window.escapeHtml(b.date)} · ${window.escapeHtml(formatTime12h(b.time))}</td>
         <td class="cell-muted">${b.type === 'home_service' ? 'Home Service' : 'At Shop'}</td>
         <td>PKR ${b.amount}</td>
         <td>
           <div class="status-control">
-            <select class="status-select ${b.status}" onchange="changeStatus(${b.id}, this.value)">
+            <select class="status-select ${['pending', 'confirmed', 'cancelled'].includes(b.status) ? b.status : 'pending'}" onchange="changeStatus(${Number(b.id)}, this.value)">
               <option value="pending" ${b.status === 'pending' ? 'selected' : ''}>🟡 Pending</option>
               <option value="confirmed" ${b.status === 'confirmed' ? 'selected' : ''}>🟢 Confirmed</option>
               <option value="cancelled" ${b.status === 'cancelled' ? 'selected' : ''}>🔴 Cancelled</option>
@@ -451,6 +451,7 @@ function generateTimes(start, end, durationMin) {
 }
 
 function formatTime12h(hhmm) {
+  if (typeof hhmm !== 'string' || !/^\d{2}:\d{2}$/.test(hhmm)) return 'Time unavailable';
   let [h, m] = hhmm.split(':').map(Number);
   const suffix = h >= 12 ? 'PM' : 'AM';
   h = h % 12 || 12;
@@ -488,9 +489,9 @@ function renderScheduleRows(type) {
           <span>${DAY_LABELS[day]}</span>
         </label>
         <div class="schedule-time-fields">
-          <input type="time" class="schedule-start" value="${entry.start}" ${entry.isOpen ? '' : 'disabled'} />
+          <input type="time" class="schedule-start" value="${window.escapeHtml(entry.start)}" ${entry.isOpen ? '' : 'disabled'} />
           <span class="schedule-time-sep">to</span>
-          <input type="time" class="schedule-end" value="${entry.end}" ${entry.isOpen ? '' : 'disabled'} />
+          <input type="time" class="schedule-end" value="${window.escapeHtml(entry.end)}" ${entry.isOpen ? '' : 'disabled'} />
           <select class="schedule-duration" ${entry.isOpen ? '' : 'disabled'}>
             ${DURATION_OPTIONS.map((d) => `<option value="${d}" ${entry.duration === d ? 'selected' : ''}>${d} min</option>`).join('')}
           </select>
@@ -680,7 +681,7 @@ function renderBlockTimeChips() {
         <button
           type="button"
           class="day-chip ${selectedBlockTimes.has(t) ? 'is-active' : ''}"
-          data-time="${t}"
+          data-time="${window.escapeHtml(t)}"
           ${isBlocked ? 'disabled' : ''}
         >
           ${formatTime12h(t)}
@@ -801,11 +802,17 @@ function renderBlockedTable() {
         <td class="cell-muted">${b.type === 'home_service' ? 'Home Service' : 'At Shop'}</td>
         <td>${b.day === 'all' ? 'All Days' : DAY_LABELS[b.day]}</td>
         <td>${b.time === 'whole_day' ? 'Whole Day' : formatTime12h(b.time)}</td>
-        <td><button class="btn btn-danger btn-sm" onclick="removeBlock('${b.type}', '${b.day}', '${b.time}')">Remove</button></td>
+        <td><button class="btn btn-danger btn-sm" data-remove-block data-type="${window.escapeHtml(b.type)}" data-day="${window.escapeHtml(b.day)}" data-time="${window.escapeHtml(b.time)}">Remove</button></td>
       </tr>`
     )
     .join('');
 }
+
+document.getElementById('blockedTableBody').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-remove-block]');
+  if (!button) return;
+  window.removeBlock(button.dataset.type, button.dataset.day, button.dataset.time);
+});
 
 //Remove button for table individual slots
 window.removeBlock = async function (type, day, time) {
@@ -1017,15 +1024,21 @@ function renderOverridesTable() {
       (o) => `
       <tr>
         <td class="cell-muted">${o.type === 'home_service' ? 'Home Service' : 'At Shop'}</td>
-        <td>${o.date.split('T')[0]}</td>
+        <td>${window.escapeHtml(String(o.date).split('T')[0])}</td>
         <td class="cell-muted">${DAY_LABELS[getDayAbbrFromDate(o.date)]}</td>
         <td>${o.time === 'whole_day' ? 'Whole Day' : formatTime12h(o.time)}</td>
-        <td class="cell-muted">${o.reason || '—'}</td>
-        <td><button class="btn btn-danger btn-sm" onclick="removeOverride('${o.type}', '${o.date}', '${o.time}')">Remove</button></td>
+        <td class="cell-muted">${window.escapeHtml(o.reason || '—')}</td>
+        <td><button class="btn btn-danger btn-sm" data-remove-override data-type="${window.escapeHtml(o.type)}" data-date="${window.escapeHtml(o.date)}" data-time="${window.escapeHtml(o.time)}">Remove</button></td>
       </tr>`
     )
     .join('');
 }
+
+document.getElementById('overridesTableBody').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-remove-override]');
+  if (!button) return;
+  window.removeOverride(button.dataset.type, button.dataset.date, button.dataset.time);
+});
 
 window.removeOverride = async function (type, date, time) {
   try {
@@ -1161,7 +1174,7 @@ async function renderServices() {
         .map(
           (s) => `
           <tr>
-            <td>${s.name}</td>
+            <td>${window.escapeHtml(s.name)}</td>
             <td>PKR ${s.price}</td>
             <td class="cell-muted">${s.duration}</td>
             <td>

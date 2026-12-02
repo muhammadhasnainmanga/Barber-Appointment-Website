@@ -40,7 +40,8 @@
   el.hidden = true;
  }
 
- function formatTime12h(hhmm) {
+  function formatTime12h(hhmm) {
+  if (typeof hhmm !== 'string' || !/^\d{2}:\d{2}$/.test(hhmm)) return 'Time unavailable';
   let [h, m] = hhmm.split(':').map(Number);
   const suffix = h >= 12 ? 'PM' : 'AM';
   h = h % 12 || 12;
@@ -106,7 +107,7 @@
       headers: { 'Content-Type': 'application/json' }
     });
     const result = await response.json()
-    if(!response.ok || result.bookings.length === 0){
+    if(!response.ok || !Array.isArray(result.bookings) || result.bookings.length === 0){
       lookupResult.textContent = ``;
       showFormMessage(formMessage_Bk, `No bookings are avaliable on ${phone} `, 'error');
       return;
@@ -118,21 +119,21 @@
         <div class="lookup-booking-item">
           <div class="booking-main">
             <div class="booking-service">
-              ${b.service_name}
+              ${window.escapeHtml(b.service_name)}
             </div>
 
             <div class="booking-details">
               <span>
-                📅 ${b.date}
+                📅 ${window.escapeHtml(b.date)}
               </span>
               <span>
-                🕒 ${formatTime12h(b.time)}
+                🕒 ${window.escapeHtml(formatTime12h(b.time))}
               </span>
             </div>
           </div>
 
-          <div class="booking-status ${b.status.toLowerCase()}">
-            ${b.status}
+          <div class="booking-status ${['pending', 'confirmed', 'cancelled'].includes(String(b.status).toLowerCase()) ? String(b.status).toLowerCase() : 'pending'}">
+            ${window.escapeHtml(b.status)}
           </div>
         </div>
       `
