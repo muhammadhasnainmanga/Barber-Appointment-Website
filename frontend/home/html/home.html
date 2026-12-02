@@ -77,12 +77,24 @@
     </div>
     <div class="container">
       <div class="section-head" data-reveal="scroll">
-        <span class="eyebrow">What we offer</span>
-        <h2>Services</h2>
+        <span class="eyebrow">The menu</span>
+        <h2>Choose your service</h2>
         <p>Every service, one clear price. No surprises at the chair.</p>
       </div>
-      <div class="services-grid" data-reveal="scroll">
-        <!-- cards injected by home.js -->
+      <div class="services-carousel" data-reveal="scroll">
+        <div class="services-carousel-stage" id="servicesCarousel" role="region" aria-label="Available barber services" tabindex="0">
+          <div class="services-carousel-track" aria-live="polite"></div>
+        </div>
+        <button class="service-carousel-arrow service-carousel-prev" type="button" aria-label="Previous service">
+          <span aria-hidden="true">←</span>
+        </button>
+        <button class="service-carousel-arrow service-carousel-next" type="button" aria-label="Next service">
+          <span aria-hidden="true">→</span>
+        </button>
+        <div class="service-carousel-status" aria-live="polite">
+          <span class="service-carousel-caption">Swipe or use the arrows to explore</span>
+          <span class="service-carousel-count" id="serviceCarouselCount">— / —</span>
+        </div>
       </div>
     </div>
   </section>

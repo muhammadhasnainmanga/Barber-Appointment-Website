@@ -42,54 +42,132 @@ document.addEventListener('keydown', (event) => {
 });
 
 async function loadServices() {
-    const servicesGrid = document.querySelector('.services-grid');
-    try {
-      const {data: services, isStale} = await fetchWithCache(
-        'cached_services',
-        window.apiUrl('/api/v1/user/get-services'),
-        { method: 'GET', headers: {'Content-Type': 'application/json'} }
-      );
+  const stage = document.querySelector('.services-carousel-stage');
+  const track = document.querySelector('.services-carousel-track');
+  const previousButton = document.querySelector('.service-carousel-prev');
+  const nextButton = document.querySelector('.service-carousel-next');
+  const countLabel = document.getElementById('serviceCarouselCount');
+  const caption = document.querySelector('.service-carousel-caption');
+  if (!stage || !track) return;
 
-      if(!services || services.length === 0){
-        servicesGrid.innerHTML = `<div class="services-empty-state">
-        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/>
-        <line x1="12" y1="8" x2="12" y2="12"/>
-        <line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>
+  let activeIndex = 0;
+  let services = [];
+  let swipeStartX = null;
 
-        <p>Services are not available right now.</p>
-      </div>`
-      return;
-      }
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
 
-      servicesGrid.innerHTML = services
-        .map(
-          (s) => `
-          <div class="service-card">
-            <h3>${s.name}</h3>
+  function renderCarousel() {
+    const total = services.length;
+    const current = services[activeIndex];
+    const previousIndex = (activeIndex - 1 + total) % total;
+    const nextIndex = (activeIndex + 1) % total;
+
+    track.innerHTML = services.map((service, index) => {
+      let position = 'hidden';
+      if (index === activeIndex) position = 'current';
+      else if (total > 2 && index === previousIndex) position = 'previous';
+      else if (index === nextIndex) position = 'next';
+
+      const serviceName = escapeHtml(service.name);
+      const servicePrice = escapeHtml(service.price);
+      const serviceDuration = escapeHtml(service.duration);
+      const serviceId = encodeURIComponent(String(service.id ?? ''));
+      const slideNumber = String(index + 1).padStart(2, '0');
+      const totalNumber = String(total).padStart(2, '0');
+
+      return `
+        <article class="service-card" data-position="${position}" aria-hidden="${position !== 'current'}" ${position !== 'current' ? 'inert' : ''}>
+          <div class="service-card-visual" aria-hidden="true">
+            <span class="service-card-index">${slideNumber} / ${totalNumber}</span>
+            <span class="service-visual-mark">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="13" cy="35" r="6"/><circle cx="35" cy="35" r="6"/>
+                <path d="m17.5 31 18-19M30.5 31l-18-19M24 24l8 8"/>
+              </svg>
+            </span>
+            <span class="service-card-visual-label">SZCUTZ · BARBERING</span>
+          </div>
+          <div class="service-card-content">
+            <span class="service-card-kicker">Signature service</span>
+            <h3>${serviceName}</h3>
             <div class="service-meta">
-              <span class="service-price">PKR ${s.price}</span>
-              <span>${s.duration}</span>
+              <span class="service-price">PKR ${servicePrice}</span>
+              <span>${serviceDuration}</span>
             </div>
-            <a class="btn btn-primary" href="../../../frontend/appointment/html/appoinment.html?type=appointment&service=${s.id}">Book Now</a>
-          </div>`
-        )
-        .join(''); 
-    }catch (error) {
-        servicesGrid.innerHTML = `<div class="services-empty-state">
-          <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="8" x2="12" y2="12"/>
-            <line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-          <p>Could not load services right now.</p>
-          <button type="button" class="btn btn-primary" id="retryServicesBtn">Try Again</button>
-        </div>`;
+            <a class="btn btn-primary" href="../../../frontend/appointment/html/appoinment.html?type=appointment&amp;service=${serviceId}">
+              Book this service <span class="btn-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+        </article>`;
+    }).join('');
 
-        document.getElementById('retryServicesBtn')?.addEventListener('click', loadServices);
-        console.log("Error while getting services for frontend");
-    }    
+    previousButton.disabled = total < 2;
+    nextButton.disabled = total < 2;
+    countLabel.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+    caption.textContent = current?.name || 'Explore our services';
+  }
+
+  function showEmptyState(message, canRetry = false) {
+    track.innerHTML = `<div class="service-carousel-empty"><p>${message}</p>${canRetry ? '<button type="button" class="btn btn-primary" id="retryServicesBtn">Try Again</button>' : ''}</div>`;
+    previousButton.hidden = true;
+    nextButton.hidden = true;
+    countLabel.textContent = '— / —';
+    caption.textContent = 'Services';
+    document.getElementById('retryServicesBtn')?.addEventListener('click', loadServices);
+  }
+
+  try {
+    const { data } = await fetchWithCache(
+      'cached_services',
+      window.apiUrl('/api/v1/user/get-services'),
+      { method: 'GET', headers: { 'Content-Type': 'application/json' } }
+    );
+
+    if (!Array.isArray(data)) {
+      showEmptyState('Could not load services right now.', true);
+      return;
+    }
+
+    services = data;
+    if (!services.length) {
+      showEmptyState('Services are not available right now.');
+      return;
+    }
+
+    previousButton.hidden = false;
+    nextButton.hidden = false;
+    renderCarousel();
+
+    const move = (direction) => {
+      activeIndex = (activeIndex + direction + services.length) % services.length;
+      renderCarousel();
+    };
+
+    previousButton.addEventListener('click', () => move(-1));
+    nextButton.addEventListener('click', () => move(1));
+
+    stage.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); move(1); }
+    });
+
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('a, button')) return;
+      swipeStartX = event.clientX;
+    });
+    stage.addEventListener('pointerup', (event) => {
+      if (swipeStartX === null) return;
+      const distance = event.clientX - swipeStartX;
+      swipeStartX = null;
+      if (Math.abs(distance) > 55) move(distance < 0 ? 1 : -1);
+    });
+    stage.addEventListener('pointercancel', () => { swipeStartX = null; });
+  } catch (error) {
+    console.error('Error while getting services for frontend:', error);
+    showEmptyState('Could not load services right now.', true);
+  }
 }
 
 loadServices();
