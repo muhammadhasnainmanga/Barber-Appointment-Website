@@ -1,9 +1,13 @@
 import { fetchWithCache } from "../../general/js/fetchWithCache.js";
+import { initCustomSelect } from './custom-select.js';
 
 const typeToggle = document.getElementById('typeToggle');
 const serviceSelect = document.getElementById('service');
 const dateSelect = document.getElementById('date');
 const timeSelect = document.getElementById('time');
+const serviceDropdown = initCustomSelect(serviceSelect);
+const dateDropdown = initCustomSelect(dateSelect);
+const timeDropdown = initCustomSelect(timeSelect);
 const addressGroup = document.getElementById('addressGroup');
 const addressField = document.getElementById('address');
 const locationLink = document.getElementById('locationLink');
@@ -171,6 +175,7 @@ async function populateServices() {
       if (matchExists) {
         serviceSelect.value = preselectedServiceId;
         updateSelectedServicePrice();
+        serviceDropdown?.render();
       }
     }
   }catch (error) {
@@ -441,6 +446,9 @@ bookingForm.addEventListener('submit', async (e) => {
 
 bookAnotherBtn.addEventListener('click', () => {
   bookingForm.reset();
+  serviceDropdown?.render();
+  dateDropdown?.render();
+  timeDropdown?.render();
   bookingForm.hidden = false;
   confirmationPanel.hidden = true;
   AppointmentBtn.disabled = false;
