@@ -342,6 +342,7 @@
 }
 
 .form-group {
+  position: relative;
   margin-bottom: 20px;
 }
 
@@ -374,6 +375,37 @@
   transition: border-color var(--transition), background var(--transition);
 }
 
+.form-group select {
+  min-height: 50px;
+  padding-right: 48px;
+  color-scheme: light;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #f8f8f7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  cursor: var(--scissors-cursor), pointer;
+}
+
+.form-group select:hover:not(:disabled) {
+  border-color: rgba(13, 13, 13, 0.2);
+  background-color: #fff;
+}
+
+.form-group select:focus-visible {
+  outline: 2px solid rgba(13, 13, 13, 0.22);
+  outline-offset: 2px;
+}
+
+.form-group select option {
+  padding: 10px;
+  background: #fff;
+  color: #171717;
+}
+
+.form-group select option:checked { background: #171717; color: #fff; }
+
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
@@ -383,9 +415,47 @@
 }
 
 .form-group select:disabled {
-  opacity: 0.1;
+  opacity: 0.58;
   cursor: not-allowed;
 }
+
+.field-loader {
+  display: none;
+  position: absolute;
+  right: 48px;
+  bottom: 14px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(13, 13, 13, 0.14);
+  border-top-color: #171717;
+  border-radius: 50%;
+  animation: appointment-field-spin 720ms linear infinite;
+  pointer-events: none;
+}
+
+.form-group.is-loading .field-loader { display: block; }
+
+.field-retry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  margin-top: 8px;
+  padding: 0 13px;
+  border: 1px solid rgba(13, 13, 13, 0.1);
+  border-radius: 999px;
+  background: #fff;
+  color: #333;
+  font: 600 0.8rem var(--font);
+  cursor: var(--scissors-cursor), pointer;
+  transition: background 160ms ease, transform 160ms ease, border-color 160ms ease;
+}
+
+.field-retry:hover { background: #f2f2f1; border-color: rgba(13, 13, 13, 0.2); transform: translateY(-1px); }
+.field-retry[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .field-loader { animation: none; } }
+
+@keyframes appointment-field-spin { to { transform: rotate(360deg); } }
 
 .form-group textarea {
   resize: vertical;

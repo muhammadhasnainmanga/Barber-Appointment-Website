@@ -15,6 +15,11 @@ const bookAnotherBtn = document.getElementById('bookAnotherBtn');
 const formMessage = document.getElementById('formMessage');
 const AppointmentBtn = document.getElementById('appointmentBtn');
 const HomeserviceBtn = document.getElementById('homeserviceBtn');
+const retryServicesBtn = document.getElementById('retryServicesBtn');
+const retryDatesBtn = document.getElementById('retryDatesBtn');
+const retryTimesBtn = document.getElementById('retryTimesBtn');
+let datesRequestId = 0;
+let timesRequestId = 0;
 
 function showFormMessage(el, message, type = 'error') {
   if (!el) return;
@@ -116,6 +121,11 @@ typeToggle.addEventListener('click', (e) => {
 
 // ---------- Populate Services (runs once) ----------
 async function populateServices() {
+  const serviceGroup = serviceSelect.closest('.form-group');
+  serviceGroup?.classList.add('is-loading');
+  serviceSelect.disabled = true;
+  serviceSelect.innerHTML = '<option value="" disabled selected>Loading services…</option>';
+  retryServicesBtn.hidden = true;
   try {
     const {data: services, isStale} = await fetchWithCache(
       'cached_services',
@@ -123,8 +133,10 @@ async function populateServices() {
       { method: 'GET', headers: {'Content-Type': 'application/json'} } 
     );
 
-    if(!services || services.length === 0){
+    if (!Array.isArray(services)) throw new Error('Service list is unavailable');
+    if(services.length === 0){
       serviceSelect.innerHTML = '<option value="" disabled selected>No services are avaliable</option>';
+      serviceSelect.disabled = true;
       return;
     }
 
@@ -136,6 +148,7 @@ async function populateServices() {
     opt.textContent = `${s.name} — PKR ${s.price} (${s.duration})`;
     serviceSelect.appendChild(opt);
     });
+    serviceSelect.disabled = false;
 
     const params = new URLSearchParams(window.location.search);
     const preselectedServiceId = params.get('service');
@@ -152,9 +165,14 @@ async function populateServices() {
     }
   }catch (error) {
     serviceSelect.innerHTML = '<option value="" disabled selected>Could not load services</option>';
+    retryServicesBtn.hidden = false;
     console.log("Error while getting services for appointment");
+  } finally {
+    serviceGroup?.classList.remove('is-loading');
   }
 }
+
+retryServicesBtn.addEventListener('click', populateServices);
 
 function updateSelectedServicePrice() {
   const selected = serviceSelect.selectedOptions[0];
@@ -255,6 +273,14 @@ function generateAvailableDates(scheduleRows, dayBlock, dateOverride) {
 }
 
 async function populateDates(type) {
+  const requestId = ++datesRequestId;
+  ++timesRequestId;
+  const dateGroup = dateSelect.closest('.form-group');
+  timeSelect.closest('.form-group')?.classList.remove('is-loading');
+  dateGroup?.classList.add('is-loading');
+  dateSelect.disabled = true;
+  dateSelect.innerHTML = '<option value="" disabled selected>Loading dates…</option>';
+  retryDatesBtn.hidden = true;
   timeSelect.innerHTML = '<option value="" disabled selected>Choose a time</option>';
   timeSelect.disabled = true;
   try {
@@ -264,11 +290,15 @@ async function populateDates(type) {
     });
     const result = await response.json();
 
+    if (requestId !== datesRequestId) return;
+
     if (!response.ok) {
-      dateSelect.innerHTML = '<option value="" disabled selected>Could not load dates</option>';
-      return;
+      throw new Error('Could not load dates');
     }
 
+    if (!Array.isArray(result.schedule) || !Array.isArray(result.dayBlock) || !Array.isArray(result.dateOverride)) {
+      throw new Error('Date availability is incomplete');
+    }
     const availableDates = generateAvailableDates(result.schedule, result.dayBlock, result.dateOverride);
     if(availableDates.length === 0){
       dateSelect.innerHTML = '<option value="" disabled selected>No dates avaliable</option>';
@@ -282,17 +312,29 @@ async function populateDates(type) {
       opt.textContent = d.label;
       dateSelect.appendChild(opt);
     });
+    dateSelect.disabled = false;
   } catch (error) {
+    if (requestId !== datesRequestId) return;
     dateSelect.innerHTML = '<option value="" disabled selected>Could not load dates</option>';
+    retryDatesBtn.hidden = false;
     console.log(error.message || "Error while getting dates for appointment");
+  } finally {
+    if (requestId === datesRequestId) dateGroup?.classList.remove('is-loading');
   }
 }
 
+retryDatesBtn.addEventListener('click', () => populateDates(currentType));
+
 // ---------- Populate Times (runs when a date is picked) ---------- //
-dateSelect.addEventListener('change', async () => {
-  const selectedDate = dateSelect.value;
+async function populateTimes(selectedDate) {
+  const requestId = ++timesRequestId;
+  const timeGroup = timeSelect.closest('.form-group');
   timeSelect.innerHTML = '<option value="" disabled selected>Choose a time</option>';
   timeSelect.disabled = true;
+  retryTimesBtn.hidden = true;
+  if (!selectedDate) return;
+  timeGroup?.classList.add('is-loading');
+  timeSelect.innerHTML = '<option value="" disabled selected>Loading times…</option>';
 
   try {
     const response = await fetch(window.apiUrl(`/api/v1/appointment/get-time/${currentType}/${selectedDate}`),{
@@ -300,8 +342,11 @@ dateSelect.addEventListener('change', async () => {
     });
     const time = await response.json();
 
-    if(!response.ok || time.times.length === 0){
-      timeSelect.innerHTML = '<option value="" disabled selected>Could not load time</option>';
+    if (requestId !== timesRequestId) return;
+
+    if (!response.ok || !Array.isArray(time.times)) throw new Error('Could not load times');
+    if(time.times.length === 0){
+      timeSelect.innerHTML = '<option value="" disabled selected>No times available</option>';
       return;
     }
 
@@ -314,10 +359,17 @@ dateSelect.addEventListener('change', async () => {
 
     timeSelect.disabled = false;
   } catch (error) {
+    if (requestId !== timesRequestId) return;
     timeSelect.innerHTML = '<option value="" disabled selected>Could not load time</option>';
+    retryTimesBtn.hidden = false;
     console.log(error.message || "Error while getting time for selected date - appointment");
+  } finally {
+    if (requestId === timesRequestId) timeGroup?.classList.remove('is-loading');
   }
-});
+}
+
+dateSelect.addEventListener('change', () => populateTimes(dateSelect.value));
+retryTimesBtn.addEventListener('click', () => populateTimes(dateSelect.value));
 
 // ---------- Form submit ----------
 bookingForm.addEventListener('submit', async (e) => {

@@ -35,6 +35,16 @@ navPanel?.addEventListener('click', (event) => {
     link.classList.toggle('is-active', link === clickedLink);
   });
   closeNavigation();
+
+  const target = clickedLink.hash && document.querySelector(clickedLink.hash);
+  if (target) {
+    event.preventDefault();
+    history.pushState(null, '', clickedLink.hash);
+    requestAnimationFrame(() => target.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    }));
+  }
 });
 
 document.addEventListener('keydown', (event) => {
@@ -49,6 +59,13 @@ async function loadServices() {
   const countLabel = document.getElementById('serviceCarouselCount');
   const caption = document.querySelector('.service-carousel-caption');
   if (!stage || !track) return;
+
+  track.innerHTML = `<div class="service-carousel-loading" role="status"><span class="loading-spinner" aria-hidden="true"></span><span>Loading services…</span></div>`;
+  stage.setAttribute('aria-busy', 'true');
+  previousButton.hidden = true;
+  nextButton.hidden = true;
+  countLabel.textContent = '— / —';
+  caption.textContent = 'Services';
 
   let activeIndex = 0;
   let services = [];
@@ -125,6 +142,7 @@ async function loadServices() {
   }
 
   function showEmptyState(message, canRetry = false) {
+    stage.setAttribute('aria-busy', 'false');
     track.innerHTML = `<div class="service-carousel-empty"><p>${message}</p>${canRetry ? '<button type="button" class="btn btn-primary" id="retryServicesBtn">Try Again</button>' : ''}</div>`;
     previousButton.hidden = true;
     nextButton.hidden = true;
@@ -153,6 +171,7 @@ async function loadServices() {
 
     previousButton.hidden = false;
     nextButton.hidden = false;
+    stage.setAttribute('aria-busy', 'false');
     renderCarousel();
 
     const move = (direction) => {

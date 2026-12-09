@@ -68,18 +68,22 @@
           <div class="form-group">
             <label for="service">Select Service</label>
             <select id="service" name="service" required>
-              <option value="" disabled selected>Choose a service</option>
+              <option value="" disabled selected>Loading services…</option>
               <!-- options injected by appointment.js from GET /api/user/services -->
             </select>
+            <span class="field-loader" aria-hidden="true"></span>
+            <button type="button" class="field-retry" id="retryServicesBtn" hidden>Try loading services again</button>
           </div>
 
           <div class="form-grid two-col">
             <div class="form-group">
               <label for="date">Date</label>
               <select id="date" name="date" required>
-                <option value="" disabled selected>Choose a date</option>
+                <option value="" disabled selected>Loading dates…</option>
                 <!-- options injected by appointment.js from GET /api/user/dates?type=... -->
               </select>
+              <span class="field-loader" aria-hidden="true"></span>
+              <button type="button" class="field-retry" id="retryDatesBtn" hidden>Try loading dates again</button>
             </div>
             <div class="form-group">
               <label for="time">Time</label>
@@ -87,6 +91,8 @@
                 <option value="" disabled selected>Pick a date first</option>
                 <!-- options injected by appointment.js from GET /api/user/times/:dateId -->
               </select>
+              <span class="field-loader" aria-hidden="true"></span>
+              <button type="button" class="field-retry" id="retryTimesBtn" hidden>Try loading times again</button>
             </div>
           </div>
 

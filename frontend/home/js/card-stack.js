@@ -1,7 +1,5 @@
 import { fetchWithCache } from "../../general/js/fetchWithCache.js";
 
-const container = document.getElementById('cardStack');
-
 function renderGalleryState({
   title = 'No cuts uploaded yet',
   message = 'Come back soon for fresh fades, tapers, and trims.',
@@ -12,6 +10,7 @@ function renderGalleryState({
   if (!target) return;
 
   target.style.height = '260px';
+  target.setAttribute('aria-busy', 'false');
   target.innerHTML = `
     <div class="services-empty-state">
       <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -20,6 +19,7 @@ function renderGalleryState({
         <line x1="12" y1="16" x2="12.01" y2="16"/>
       </svg>
       <p>${title}</p>
+      ${message ? `<span class="services-empty-message">${message}</span>` : ''}
       ${showRetry ? `<button type="button" class="btn btn-primary" id="retryGalleryBtn">Try Again</button>` : ''}
     </div>
   `;
@@ -32,61 +32,33 @@ function renderGalleryState({
 
 async function getSlides() {
   try {
-    const {data: Gallery, isStale} = await fetchWithCache(
+    const {data: Gallery} = await fetchWithCache(
       'cached_gallery',
       window.apiUrl('/api/v1/user-gallery/get-all'),
       { method: 'GET', headers: { 'Content-Type': 'application/json' },}
     );
 
-    if (!Gallery || Gallery.length === 0) {
-      console.error('Gallery fetch failed:', response.status, response.statusText);
-      renderGalleryState({
-        title: 'Could not load gallery right now.',
-        message: 'Please try again in a moment.',
-        showRetry: true,
-        retryHandler: loadGallery
-      });
-      return [];
-    }
+    if (!Array.isArray(Gallery)) return { slides: [], failed: true };
 
-    const payload = Gallery;
-    const slides = Array.isArray(payload)
-      ? payload
-      : Array.isArray(payload.results)
-        ? payload.results
-        : [];
+    if (Gallery.length === 0) return { slides: [], failed: false };
 
-    const normalizedSlides = slides.map((item) => ({
+    const normalizedSlides = Gallery.map((item) => ({
       src: item.image_url || item.imageUrl || item.src || '',
       label: item.label || 'Barber cut'
     }));
 
-    if (normalizedSlides.length === 0) {
-      renderGalleryState({
-        title: 'No cuts uploaded yet.',
-        message: 'Come back soon for fresh fades, tapers, and trims.',
-        showRetry: false
-      });
-      return [];
-    }
-
-    return normalizedSlides;
+    return { slides: normalizedSlides, failed: false };
   } catch (error) {
     console.error('Gallery fetch failed:', error);
-    renderGalleryState({
-      title: 'Could not load gallery right now.',
-      message: 'Please try again in a moment.',
-      showRetry: true,
-      retryHandler: loadGallery
-    });
-    return [];
+    return { slides: [], failed: true };
   }
 }
 
 function initCardStack(containerId, items) {
   const container = document.getElementById(containerId);
-  container.style.height = '505.56px';
   if (!container) return;
+  container.style.height = '505.56px';
+  container.setAttribute('aria-busy', 'false');
 
   let deck = [...items];
   let activeCard = null;
@@ -106,6 +78,12 @@ const SCALE_STEP    = 0.035;
 function render() {
   container.innerHTML = '';
   deck.slice(0, VISIBLE_COUNT).forEach((item, i) => {
+    let imageUrl = '';
+    try {
+      const parsedUrl = new URL(item.src);
+      if (parsedUrl.protocol === 'https:' && parsedUrl.hostname === 'res.cloudinary.com') imageUrl = parsedUrl.href;
+    } catch {}
+
     const card = document.createElement('div');
     card.className = 'stack-card' + (i === 0 ? ' is-front' : '');
 
@@ -131,9 +109,28 @@ function render() {
     card.style.setProperty('--z', VISIBLE_COUNT - i);
 
     card.innerHTML = `
-      <img src="${item.src}" alt="${item.label}" draggable="false" />
-      <span class="stack-caption">${item.label}</span>
+      <span class="stack-image-loader loading-spinner" aria-hidden="true"></span>
+      <img src="${window.escapeHtml(imageUrl)}" alt="${window.escapeHtml(item.label)}" draggable="false" />
+      <span class="stack-caption">${window.escapeHtml(item.label)}</span>
     `;
+    const image = card.querySelector('img');
+    image.addEventListener('load', () => card.classList.add('is-image-loaded'), { once: true });
+    const handleImageError = () => {
+      if (card.classList.contains('is-image-failed')) return;
+      card.classList.add('is-image-failed');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'stack-image-retry btn btn-primary';
+      retry.textContent = 'Reload photos';
+      retry.addEventListener('click', (event) => {
+        event.stopPropagation();
+        loadGallery();
+      });
+      card.append(retry);
+    };
+    image.addEventListener('error', handleImageError, { once: true });
+    if (!imageUrl) handleImageError();
+    if (image.complete && image.naturalWidth > 0) card.classList.add('is-image-loaded');
     container.appendChild(card);
   });
   activeCard = container.querySelector('.is-front');
@@ -195,7 +192,8 @@ function render() {
   window.addEventListener('pointerup', onPointerUp);
 
   // A plain tap (no real drag) also sends the front card away
-  container.addEventListener('click', () => {
+  container.addEventListener('click', (event) => {
+    if (event.target.closest('button')) return;
     if (justSwiped) { justSwiped = false; return; }
     if (dragging) return;
     dismiss(1);
@@ -205,8 +203,17 @@ function render() {
 }
 
 async function loadGallery() {
-  const slides = await getSlides();
-  if (Array.isArray(slides) && slides.length > 0) {
+  const container = document.getElementById('cardStack');
+  if (!container) return;
+  container.style.height = '260px';
+  container.setAttribute('aria-busy', 'true');
+  container.innerHTML = `<div class="gallery-loading" role="status"><span class="loading-spinner" aria-hidden="true"></span><span>Loading recent cuts…</span></div>`;
+  const { slides, failed } = await getSlides();
+  if (failed) {
+    renderGalleryState({ title: 'Could not load gallery right now.', message: 'Please try again in a moment.', showRetry: true, retryHandler: loadGallery });
+  } else if (!slides.length) {
+    renderGalleryState({ title: 'No cuts uploaded yet.', message: 'Come back soon for fresh fades, tapers, and trims.' });
+  } else {
     initCardStack('cardStack', slides);
   }
 }
