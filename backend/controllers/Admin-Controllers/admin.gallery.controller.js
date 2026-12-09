@@ -17,6 +17,7 @@ const addGalleryItem = async (req, res) => {
     const uploadonCloudinary = await cloudinaryUploader(localFilePath);
 
     if(!uploadonCloudinary.url || !uploadonCloudinary.public_id) throw new ApiError(400, "Error while uploading file on cloudinary");
+    const secureImageUrl = uploadonCloudinary.secure_url || uploadonCloudinary.url.replace(/^http:/i, 'https:');
 
     //local se hatana
     fs.unlink(localFilePath, (err) => {
@@ -27,7 +28,7 @@ const addGalleryItem = async (req, res) => {
     const db = GetDb();
     await db.promise().query(
       'INSERT INTO gallery (image_url, label, public_id) VALUES (?, ?, ?)',
-      [uploadonCloudinary.url, caption, uploadonCloudinary.public_id]   // filename alag rakho — delete ke waqt kaam aayega
+      [secureImageUrl, caption, uploadonCloudinary.public_id]   // filename alag rakho — delete ke waqt kaam aayega
     );
 
     return res.status(200).json({ message: 'Photo added successfully'});

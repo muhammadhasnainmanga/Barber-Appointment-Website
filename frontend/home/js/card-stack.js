@@ -75,14 +75,26 @@ const FADE_STEP     = 0.24;
 const BLUR_STEP     = 0.6;   // 🔧 pehle 1.4 tha, ab kam + suitable
 const SCALE_STEP    = 0.035;
 
+function normalizeGalleryImageUrl(value) {
+  try {
+    const url = new URL(value, window.location.href);
+    if (url.hostname === 'res.cloudinary.com' && ['http:', 'https:'].includes(url.protocol)) {
+      // Cloudinary's upload response currently saves `url` (HTTP) in Neon.
+      // Use HTTPS so the browser can display it on the HTTPS Cloudflare site.
+      url.protocol = 'https:';
+      return url.href;
+    }
+    if (url.origin === window.location.origin && url.pathname.startsWith('/assets/cuts_image/')) {
+      return url.href;
+    }
+  } catch {}
+  return '';
+}
+
 function render() {
   container.innerHTML = '';
   deck.slice(0, VISIBLE_COUNT).forEach((item, i) => {
-    let imageUrl = '';
-    try {
-      const parsedUrl = new URL(item.src);
-      if (parsedUrl.protocol === 'https:' && parsedUrl.hostname === 'res.cloudinary.com') imageUrl = parsedUrl.href;
-    } catch {}
+    const imageUrl = normalizeGalleryImageUrl(item.src);
 
     const card = document.createElement('div');
     card.className = 'stack-card' + (i === 0 ? ' is-front' : '');

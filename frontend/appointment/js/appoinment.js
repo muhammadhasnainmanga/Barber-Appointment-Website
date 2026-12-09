@@ -1,9 +1,13 @@
 import { fetchWithCache } from "../../general/js/fetchWithCache.js";
+import { initCustomSelect } from './custom-select.js';
 
 const typeToggle = document.getElementById('typeToggle');
 const serviceSelect = document.getElementById('service');
 const dateSelect = document.getElementById('date');
 const timeSelect = document.getElementById('time');
+const serviceDropdown = initCustomSelect(serviceSelect);
+const dateDropdown = initCustomSelect(dateSelect);
+const timeDropdown = initCustomSelect(timeSelect);
 const addressGroup = document.getElementById('addressGroup');
 const addressField = document.getElementById('address');
 const locationLink = document.getElementById('locationLink');
@@ -20,6 +24,16 @@ const retryDatesBtn = document.getElementById('retryDatesBtn');
 const retryTimesBtn = document.getElementById('retryTimesBtn');
 let datesRequestId = 0;
 let timesRequestId = 0;
+
+async function fetchAvailability(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 function showFormMessage(el, message, type = 'error') {
   if (!el) return;
@@ -161,6 +175,7 @@ async function populateServices() {
       if (matchExists) {
         serviceSelect.value = preselectedServiceId;
         updateSelectedServicePrice();
+        serviceDropdown?.render();
       }
     }
   }catch (error) {
@@ -284,10 +299,7 @@ async function populateDates(type) {
   timeSelect.innerHTML = '<option value="" disabled selected>Choose a time</option>';
   timeSelect.disabled = true;
   try {
-    const response = await fetch(window.apiUrl(`/api/v1/appointment/get-dates/${type}`), {
-      method: 'GET',
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const response = await fetchAvailability(window.apiUrl(`/api/v1/appointment/get-dates/${type}`));
     const result = await response.json();
 
     if (requestId !== datesRequestId) return;
@@ -337,9 +349,7 @@ async function populateTimes(selectedDate) {
   timeSelect.innerHTML = '<option value="" disabled selected>Loading times…</option>';
 
   try {
-    const response = await fetch(window.apiUrl(`/api/v1/appointment/get-time/${currentType}/${selectedDate}`),{
-      method: 'GET'
-    });
+    const response = await fetchAvailability(window.apiUrl(`/api/v1/appointment/get-time/${currentType}/${selectedDate}`));
     const time = await response.json();
 
     if (requestId !== timesRequestId) return;
@@ -436,6 +446,9 @@ bookingForm.addEventListener('submit', async (e) => {
 
 bookAnotherBtn.addEventListener('click', () => {
   bookingForm.reset();
+  serviceDropdown?.render();
+  dateDropdown?.render();
+  timeDropdown?.render();
   bookingForm.hidden = false;
   confirmationPanel.hidden = true;
   AppointmentBtn.disabled = false;

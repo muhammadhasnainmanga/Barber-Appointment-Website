@@ -224,7 +224,9 @@ function safeImageUrl(value) {
   try {
     const url = new URL(value);
     const allowedHost = url.hostname === 'res.cloudinary.com';
-    return url.protocol === 'https:' && allowedHost ? window.escapeHtml(url.href) : '';
+    if (!['http:', 'https:'].includes(url.protocol) || !allowedHost) return '';
+    url.protocol = 'https:';
+    return window.escapeHtml(url.href);
   } catch {
     return '';
   }

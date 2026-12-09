@@ -14,6 +14,21 @@ const navToggle = document.querySelector('.nav-toggle');
 const siteHeader = document.querySelector('.site-header');
 const navPanel = document.getElementById('homeNavPanel');
 
+function scrollToHomeSection(event, link) {
+  const hash = link.hash;
+  if (!hash || hash === '#') return;
+  const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+  if (!target) return;
+
+  event.preventDefault();
+  const canonicalHomePath = document.querySelector('meta[name="szcutz-home-url"]')?.content;
+  history.pushState(null, '', canonicalHomePath ? `${canonicalHomePath}${hash}` : hash);
+  requestAnimationFrame(() => target.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    block: 'start',
+  }));
+}
+
 function closeNavigation() {
   siteHeader?.classList.remove('menu-open');
   navToggle?.setAttribute('aria-expanded', 'false');
@@ -35,16 +50,13 @@ navPanel?.addEventListener('click', (event) => {
     link.classList.toggle('is-active', link === clickedLink);
   });
   closeNavigation();
+  scrollToHomeSection(event, clickedLink);
+});
 
-  const target = clickedLink.hash && document.querySelector(clickedLink.hash);
-  if (target) {
-    event.preventDefault();
-    history.pushState(null, '', clickedLink.hash);
-    requestAnimationFrame(() => target.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'start',
-    }));
-  }
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || navPanel?.contains(link)) return;
+  scrollToHomeSection(event, link);
 });
 
 document.addEventListener('keydown', (event) => {

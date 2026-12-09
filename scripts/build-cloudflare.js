@@ -36,7 +36,9 @@ for (const assetFolder of ['logo_image', 'extra', 'cuts_image']) {
 
 const homePagePath = path.join(outputDir, 'frontend', 'home', 'html', 'home.html');
 const homePage = fs.readFileSync(homePagePath, 'utf8');
-const rootHomePage = homePage.replace('<head>', '<head>\n  <base href="/frontend/home/html/" />');
+const homeWithCanonicalLink = homePage.replace('<head>', '<head>\n  <meta name="szcutz-home-url" content="/" />');
+fs.writeFileSync(homePagePath, homeWithCanonicalLink);
+const rootHomePage = homeWithCanonicalLink.replace('<head>', '<head>\n  <base href="/frontend/home/html/" />');
 fs.writeFileSync(path.join(outputDir, 'index.html'), rootHomePage);
 
 const apiConfigPath = path.join(outputDir, 'frontend', 'general', 'js', 'api-config.js');
@@ -50,6 +52,9 @@ fs.writeFileSync(apiConfigPath, apiConfig.replace(apiUrlDeclaration, `const defa
 fs.writeFileSync(
   path.join(outputDir, '_redirects'),
   '/appointment /frontend/appointment/html/appoinment.html 302\n' +
+  '/frontend/home/html/home / 301\n' +
+  '/frontend/home/html/home/ / 301\n' +
+  '/frontend/home/html/home.html / 301\n' +
   '/admin /admin/html/login.html 302\n' +
   '/admin/ /admin/html/login.html 302\n'
 );
