@@ -3,6 +3,25 @@
 // MOCK DATA everywhere — every backend-bound action is commented
 // with the real route it becomes.
 import {protectedFetch} from "./auth.ClientApi.js";
+import { initCustomSelect } from '../../frontend/appointment/js/custom-select.js';
+
+function initializeAdminSelects(root = document) {
+  if (root instanceof HTMLSelectElement) {
+    initCustomSelect(root);
+    return;
+  }
+  root.querySelectorAll?.('select').forEach(initCustomSelect);
+}
+
+initializeAdminSelects();
+const adminSelectObserver = new MutationObserver((mutations) => {
+  mutations.forEach(({ addedNodes }) => {
+    addedNodes.forEach((node) => {
+      if (node.nodeType === Node.ELEMENT_NODE) initializeAdminSelects(node);
+    });
+  });
+});
+adminSelectObserver.observe(document.body, { childList: true, subtree: true });
 
 // ============================================
 function showFormMessage(el, message, type = 'error') {
@@ -315,7 +334,7 @@ async function renderBookings() {
         <td>PKR ${b.amount}</td>
         <td>
           <div class="status-control">
-            <select class="status-select ${['pending', 'confirmed', 'cancelled'].includes(b.status) ? b.status : 'pending'}" onchange="changeStatus(${Number(b.id)}, this.value)">
+            <select class="status-select ${['pending', 'confirmed', 'cancelled'].includes(b.status) ? b.status : 'pending'}" data-custom-select-portal="true" onchange="changeStatus(${Number(b.id)}, this.value)">
               <option value="pending" ${b.status === 'pending' ? 'selected' : ''}>🟡 Pending</option>
               <option value="confirmed" ${b.status === 'confirmed' ? 'selected' : ''}>🟢 Confirmed</option>
               <option value="cancelled" ${b.status === 'cancelled' ? 'selected' : ''}>🔴 Cancelled</option>
@@ -362,14 +381,20 @@ async function changeStatus(id, newStatus) {
     });
 
     if (!response.ok) {
-      if (select) select.value = previousStatus;
+      if (select) {
+        select.value = previousStatus;
+        select.dispatchEvent(new Event('custom-select-refresh'));
+      }
       if (errorIcon) errorIcon.hidden = false;
       return;
     }
     if (booking) booking.status = newStatus;
     await renderBookings();
   } catch (error) {
-    if (select) select.value = previousStatus;
+    if (select) {
+      select.value = previousStatus;
+      select.dispatchEvent(new Event('custom-select-refresh'));
+    }
     if (errorIcon) errorIcon.hidden = false;
     console.log(error?.message || 'Error while updating booking status');
   } finally {

@@ -39,12 +39,34 @@ export function initCustomSelect(select) {
   menu.setAttribute('role', 'listbox');
   menu.setAttribute('aria-label', fieldLabel);
   menu.hidden = true;
+  const usePortal = select.dataset.customSelectPortal === 'true';
   wrapper.append(trigger, menu);
+
+  function positionPortalMenu() {
+    if (!usePortal || menu.hidden) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - 16;
+    const spaceAbove = rect.top - 16;
+    const openAbove = spaceBelow < 160 && spaceAbove > spaceBelow;
+    menu.style.left = `${rect.left}px`;
+    menu.style.width = `${rect.width}px`;
+    menu.style.maxHeight = `${Math.max(100, Math.min(260, openAbove ? spaceAbove : spaceBelow))}px`;
+    menu.style.top = openAbove ? 'auto' : `${rect.bottom + 8}px`;
+    menu.style.bottom = openAbove ? `${window.innerHeight - rect.top + 8}px` : 'auto';
+  }
 
   function close({ returnFocus = false } = {}) {
     menu.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
     wrapper.classList.remove('is-open');
+    if (usePortal) {
+      window.removeEventListener('resize', positionPortalMenu);
+      window.removeEventListener('scroll', positionPortalMenu, true);
+      menu.classList.remove('custom-select-menu-portal');
+      menu.removeAttribute('style');
+      wrapper.append(menu);
+    }
     if (returnFocus) trigger.focus();
   }
 
@@ -53,9 +75,16 @@ export function initCustomSelect(select) {
     document.querySelectorAll('.custom-select.is-open').forEach((other) => {
       if (other !== wrapper) other.querySelector('.custom-select-trigger')?.click();
     });
+    if (usePortal) {
+      document.body.append(menu);
+      menu.classList.add('custom-select-menu-portal');
+      window.addEventListener('resize', positionPortalMenu);
+      window.addEventListener('scroll', positionPortalMenu, true);
+    }
     menu.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
     wrapper.classList.add('is-open');
+    positionPortalMenu();
     const selected = menu.querySelector('[aria-selected="true"]') || menu.querySelector('[role="option"]');
     selected?.focus();
   }
@@ -125,9 +154,10 @@ export function initCustomSelect(select) {
   });
 
   document.addEventListener('pointerdown', (event) => {
-    if (!wrapper.contains(event.target)) close();
+    if (!wrapper.contains(event.target) && !menu.contains(event.target)) close();
   });
   select.addEventListener('change', render);
+  select.addEventListener('custom-select-refresh', render);
 
   const observer = new MutationObserver(render);
   observer.observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected'] });
